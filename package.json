@@ -16,6 +16,8 @@
     "start": "bun apps/platform/src/index.ts",
     "typecheck": "bun check apps/platform/src/index.ts apps/platform/src/db/migrate.ts apps/platform/src/db/seed.ts",
     "test": "bun test apps/platform/test",
+    "test:sdk": "bun test packages/sdk/test/unit.test.ts",
+    "test:sdk:integration": "bun test packages/sdk/test/sdk.integration.test.ts",
     "smoke": "bun apps/platform/test/smoke.ts"
   },
   "devDependencies": {
