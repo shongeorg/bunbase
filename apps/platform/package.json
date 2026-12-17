@@ -1,0 +1,17 @@
+{
+  "name": "@bunbase/platform",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --watch src/index.ts",
+    "start": "bun --env-file=../../.env src/index.ts",
+    "migrate": "bun --env-file=../../.env src/db/migrate.ts",
+    "seed": "bun --env-file=../../.env src/db/seed.ts",
+    "typecheck": "bun check src/index.ts src/db/migrate.ts src/db/seed.ts",
+    "test": "bun --env-file=../../.env test test"
+  },
+  "dependencies": {
+    "elysia": "latest",
+    "kafkajs": "^2.2.4"
+  }
+}

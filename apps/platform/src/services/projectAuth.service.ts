@@ -1,0 +1,123 @@
+import { withProject } from "../db/client";
+import { hashPassword, signJwt, verifyJwt, verifyPassword } from "../lib/crypto";
+import { conflict, unauthorized } from "../lib/errors";
+import { newProjectUserId } from "../lib/ids";
+import type { RuleAuthContext } from "../lib/rules";
+import { normalizeEmail, validatePassword } from "./auth.service";
+
+export interface ProjectUser {
+  id: string;
+  projectId: string;
+  email: string;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ProjectUserSession {
+  user: ProjectUser;
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresIn: number;
+}
+
+const PROJECT_TOKEN_TTL_SECONDS = 3600;
+
+function mapProjectUser(row: Record<string, any>): ProjectUser {
+  return {
+    id: String(row.id),
+    projectId: String(row.project_id),
+    email: String(row.email),
+    data: (row.data ?? {}) as Record<string, unknown>,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+async function issueProjectToken(user: ProjectUser): Promise<ProjectUserSession> {
+  const { token, expiresAt } = await signJwt(
+    {
+      sub: user.id,
+      typ: "project_user",
+      aud: user.projectId,
+      uid: user.id,
+      email: user.email,
+    },
+    PROJECT_TOKEN_TTL_SECONDS,
+  );
+  return {
+    user,
+    accessToken: token,
+    tokenType: "Bearer",
+    expiresIn: Math.max(0, expiresAt - Math.floor(Date.now() / 1000)),
+  };
+}
+
+export async function signUpProjectUser(
+  projectId: string,
+  input: { email: string; password: string; data?: Record<string, unknown> },
+): Promise<ProjectUserSession> {
+  const email = normalizeEmail(input.email);
+  validatePassword(input.password);
+  const extraData =
+    input.data && typeof input.data === "object" && !Array.isArray(input.data) ? input.data : {};
+  const passwordHash = await hashPassword(input.password);
+  const id = newProjectUserId();
+
+  return withProject(projectId, async (tx) => {
+    const existing = await tx`
+      select id from project_data.project_users
+      where project_id = ${projectId} and lower(email) = ${email}
+      limit 1
+    `;
+    if (existing.length > 0) {
+      throw conflict("A project user with this email already exists", "PROJECT_USER_EXISTS");
+    }
+    const rows = await tx`
+      insert into project_data.project_users (id, project_id, email, password_hash, data)
+      values (${id}, ${projectId}, ${email}, ${passwordHash}, ${tx.json(extraData)})
+      returning *
+    `;
+    return issueProjectToken(mapProjectUser(rows[0] as Record<string, any>));
+  });
+}
+
+export async function signInProjectUser(
+  projectId: string,
+  input: { email: string; password: string },
+): Promise<ProjectUserSession> {
+  const email = normalizeEmail(input.email);
+  if (typeof input.password !== "string" || input.password.length === 0) {
+    throw unauthorized("Invalid email or password", "INVALID_CREDENTIALS");
+  }
+
+  const row = await withProject(projectId, async (tx) => {
+    const rows = await tx`
+      select * from project_data.project_users
+      where project_id = ${projectId} and lower(email) = ${email}
+      limit 1
+    `;
+    return rows[0] as Record<string, any> | undefined;
+  });
+
+  if (!row) throw unauthorized("Invalid email or password", "INVALID_CREDENTIALS");
+  const ok = await verifyPassword(input.password, String(row.password_hash));
+  if (!ok) throw unauthorized("Invalid email or password", "INVALID_CREDENTIALS");
+  return issueProjectToken(mapProjectUser(row));
+}
+
+/** Verifies a project-scoped end-user JWT and returns the rules auth context. */
+export async function verifyProjectUserToken(
+  token: string,
+  projectId: string,
+): Promise<RuleAuthContext> {
+  const claims = await verifyJwt(token);
+  if (claims.typ !== "project_user" || claims.aud !== projectId) {
+    throw unauthorized("Token is not valid for this project", "INVALID_PROJECT_TOKEN");
+  }
+  return {
+    uid: String(claims.sub),
+    email: typeof claims.email === "string" ? claims.email : undefined,
+    token: claims,
+  };
+}
+
+export const projectAccessTokenTtlSeconds = PROJECT_TOKEN_TTL_SECONDS;

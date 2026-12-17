@@ -1,0 +1,25 @@
+{
+  "name": "bunbase",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f",
+    "infra:reset": "docker compose down -v",
+    "migrate": "bun apps/platform/src/db/migrate.ts",
+    "seed": "bun apps/platform/src/db/seed.ts",
+    "dev": "bun --watch apps/platform/src/index.ts",
+    "start": "bun apps/platform/src/index.ts",
+    "typecheck": "bun check apps/platform/src/index.ts apps/platform/src/db/migrate.ts apps/platform/src/db/seed.ts",
+    "test": "bun test apps/platform/test",
+    "smoke": "bun apps/platform/test/smoke.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.9.0"
+  }
+}
