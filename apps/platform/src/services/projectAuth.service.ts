@@ -104,6 +104,32 @@ export async function signInProjectUser(
   return issueProjectToken(mapProjectUser(row));
 }
 
+export interface ProjectUserSummary {
+  id: string;
+  email: string;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
+/** Owner-only list of end users registered in a project (never includes password hashes). */
+export async function listProjectUsers(projectId: string, limit = 100): Promise<ProjectUserSummary[]> {
+  const safeLimit = Math.min(Math.max(Math.trunc(limit) || 100, 1), 500);
+  return withProject(projectId, async (tx) => {
+    const rows = await tx`
+      select id, email, data, created_at from project_data.project_users
+      where project_id = ${projectId}
+      order by created_at desc
+      limit ${safeLimit}
+    `;
+    return rows.map((row: any) => ({
+      id: String(row.id),
+      email: String(row.email),
+      data: (row.data ?? {}) as Record<string, unknown>,
+      createdAt: new Date(row.created_at).toISOString(),
+    }));
+  });
+}
+
 /** Verifies a project-scoped end-user JWT and returns the rules auth context. */
 export async function verifyProjectUserToken(
   token: string,

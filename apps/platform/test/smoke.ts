@@ -301,6 +301,33 @@ async function main() {
   });
   assert(del.status === 204, `delete doc ${del.status}: ${JSON.stringify(del.body)}`);
 
+  // 9b. Project users list (owner-only, no password hashes)
+  const usersList = await jsonRequest("GET", `/v1/projects/${projectId}/auth/users`, {
+    token: freshAdminToken,
+  });
+  assert(usersList.status === 200 && usersList.body.users.length === 2, `project users listed, got ${usersList.status}`);
+  assert(!JSON.stringify(usersList.body).includes("password"), "project users response hides password hash");
+  const usersAnon = await jsonRequest("GET", `/v1/projects/${projectId}/auth/users`);
+  assert(usersAnon.status === 401, `project users list requires platform auth, got ${usersAnon.status}`);
+
+  // 9c. Analytics overview (request metrics are flushed asynchronously)
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  const analytics = await jsonRequest("GET", `/v1/projects/${projectId}/analytics/overview?window=15m`, {
+    token: freshAdminToken,
+  });
+  assert(analytics.status === 200, `analytics overview ${analytics.status}: ${JSON.stringify(analytics.body)}`);
+  const overviewData = analytics.body.analytics;
+  assert(overviewData.window === "15m" && overviewData.series.length === 15, "analytics window series generated");
+  assert(overviewData.requests >= 10, `analytics recorded requests=${overviewData.requests}`);
+  assert(overviewData.errors >= 3, `analytics recorded errors=${overviewData.errors}`);
+  assert(overviewData.endpoints.length > 0, "analytics endpoint breakdown present");
+  assert(overviewData.statusCodes.some((s: any) => s.status === 403), "analytics captures 403 requests");
+  assert(overviewData.recentErrors.length > 0, "analytics recent errors present");
+  const badWindow = await jsonRequest("GET", `/v1/projects/${projectId}/analytics/overview?window=42y`, {
+    token: freshAdminToken,
+  });
+  assert(badWindow.status === 400 && badWindow.body.error.code === "INVALID_WINDOW", "invalid analytics window rejected");
+
   // 10. Tenant isolation via API key mismatch
   const otherProject = await jsonRequest("POST", `/v1/workspaces/${workspaceId}/projects`, {
     token: freshAdminToken,

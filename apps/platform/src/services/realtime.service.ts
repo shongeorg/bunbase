@@ -111,6 +111,18 @@ class RealtimeHub {
     else client.subscriptions.clear();
   }
 
+  /** Live in-process connection/subscription counts for a project (analytics). */
+  getProjectStats(projectId: string): { connections: number; subscriptions: number } {
+    let connections = 0;
+    let subscriptions = 0;
+    for (const client of this.clients.values()) {
+      if (client.projectId !== projectId) continue;
+      connections++;
+      subscriptions += client.subscriptions.size;
+    }
+    return { connections, subscriptions };
+  }
+
   sendTo(clientId: string, message: Record<string, unknown>): void {
     const client = this.clients.get(clientId);
     if (!client) return;

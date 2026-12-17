@@ -3,6 +3,7 @@ import { config } from "./config";
 import { closeDatabases } from "./db/client";
 import { closeRedis, redis } from "./infra/redis";
 import { ensureKafkaTopic, pingKafka } from "./infra/kafka";
+import { flushRequestMetrics } from "./services/analytics.service";
 import { startOutboxRelay, type RelayHandle } from "./services/outbox.service";
 import {
   startRealtimeConsumer,
@@ -49,6 +50,7 @@ async function main() {
     console.log(`[shutdown] ${signal} received, closing...`);
     relay?.stop();
     await Promise.allSettled([stopRealtimeConsumer(), app.stop()]);
+    await flushRequestMetrics().catch(() => {});
     closeRedis();
     await closeDatabases();
     process.exit(0);
