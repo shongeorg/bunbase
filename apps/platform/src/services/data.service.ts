@@ -241,7 +241,7 @@ interface DecodedCursor {
   id: string;
 }
 
-function encodeCursor(document: DocumentRecord): string {
+function encodeCursor(document: { createdAt: string; id: string }): string {
   return Buffer.from(JSON.stringify({ createdAt: document.createdAt, id: document.id })).toString(
     "base64url",
   );
@@ -295,10 +295,17 @@ export async function listDocuments(
     params.push(limit);
     const limitPlaceholder = `$${params.length}`;
 
+    // Keep microsecond precision for the pagination cursor: JS Date truncates to
+    // milliseconds, which would make a document created within the same
+    // millisecond eligible for the next page again.
     const query =
-      `select * from project_data.documents where ${clauses.join(" and ")} ` +
+      `select *, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_created_at ` +
+      `from project_data.documents where ${clauses.join(" and ")} ` +
       `order by created_at ${order}, id ${order} limit ${limitPlaceholder}`;
     const rows = await tx.unsafe(query, params as any[]);
+    const cursorTimeById = new Map<string, string>(
+      rows.map((row: Record<string, any>) => [String(row.id), String(row.cursor_created_at)]),
+    );
     const mapped = rows.map((row: Record<string, any>) => mapDocument(row));
 
     const path = `/v1/projects/${projectId}/collections/${collection}/documents`;
@@ -330,9 +337,14 @@ export async function listDocuments(
     }
 
     const hasMore = rows.length === limit;
+    const lastAllowed = allowed.length > 0 ? allowed[allowed.length - 1]! : null;
+    const lastCursorTime = lastAllowed ? cursorTimeById.get(lastAllowed.id) ?? lastAllowed.createdAt : null;
     return {
       documents: allowed,
-      nextCursor: hasMore && allowed.length > 0 ? encodeCursor(allowed[allowed.length - 1]!) : null,
+      nextCursor:
+        hasMore && lastAllowed && lastCursorTime
+          ? encodeCursor({ createdAt: lastCursorTime, id: lastAllowed.id })
+          : null,
     };
   });
 }

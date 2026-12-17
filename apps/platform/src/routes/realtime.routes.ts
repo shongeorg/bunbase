@@ -204,7 +204,7 @@ export const realtimeWsRoutes = new Elysia().ws(
       try {
         switch (message.type) {
           case "ping":
-            sendJson(ws, { type: "pong", ts: Date.now() });
+            sendJson(ws, { type: "pong", requestId: requestId ?? null, ts: Date.now() });
             return;
 
           case "subscribe": {

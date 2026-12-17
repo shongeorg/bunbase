@@ -30,26 +30,29 @@ async function flushMetrics(): Promise<void> {
   if (flushing || pending.length === 0) return;
   flushing = true;
   const batch = pending.splice(0, 200);
-  try {
-    await appSql.begin(async (tx) => {
-      for (const metric of batch) {
-        await tx`
-          insert into platform.request_metrics
-            (project_id, method, path, route, status_code, duration_ms, created_at)
-          values (
-            ${metric.projectId}, ${metric.method}, ${metric.path}, ${metric.route},
-            ${metric.statusCode}, ${metric.durationMs}, ${metric.createdAt.toISOString()}
-          )
-        `;
-      }
-    });
-  } catch (error) {
-    // Analytics are best-effort; never let a metrics failure break API traffic.
-    console.error("[analytics] failed to persist request metrics:", error instanceof Error ? error.message : error);
-  } finally {
-    flushing = false;
-    if (pending.length > 0) scheduleFlush();
+  let dropped = 0;
+  for (const metric of batch) {
+    try {
+      // Insert row-by-row: a metric for a project deleted milliseconds earlier
+      // must not roll back valid metrics for other projects.
+      await appSql`
+        insert into platform.request_metrics
+          (project_id, method, path, route, status_code, duration_ms, created_at)
+        values (
+          ${metric.projectId}, ${metric.method}, ${metric.path}, ${metric.route},
+          ${metric.statusCode}, ${metric.durationMs}, ${metric.createdAt.toISOString()}
+        )
+      `;
+    } catch {
+      dropped++;
+    }
   }
+  // Analytics are best-effort; never let a metrics failure break API traffic.
+  if (dropped > 0) {
+    console.warn(`[analytics] dropped ${dropped} metric(s) (project deleted or database unavailable)`);
+  }
+  flushing = false;
+  if (pending.length > 0) scheduleFlush();
 }
 
 function scheduleFlush(): void {
