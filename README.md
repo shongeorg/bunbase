@@ -644,6 +644,24 @@ go run ./cmd/server
 
 `/health` зберігає сумісний формат (`services: {postgres, redis, kafka}`, де `redis` — Dragonfly, `kafka` — NATS JetStream), а додаткові бекенди винесені в поле `backends: {dragonfly, nats, clickhouse, temporal}`. Outbox-пайплайн той самий: PostgreSQL data + outbox в одній транзакції → NATS JetStream → consumer → Dragonfly Pub/Sub → WebSocket. Rules Engine портовано 1:1 (lexer/parser/AST, без `eval`), RLS через `bunbase_app` + `withProject`. gRPC-контракт — `proto/bunbase/v1/bunbase.proto` (`ControlPlane` + `DataPlane`), генерація — `buf generate`, SQL — `sqlc generate`.
 
+### Стек і зони відповідальності
+
+| Технологія | За що відповідає в BunBase | Де дивитися |
+|---|---|---|
+| **Go** | HTTP/WebSocket API `:3100`, бізнес-логіка, авторизація, Rules Engine, outbox, realtime-хаб, gRPC-сервер і фонові воркери. | `apps/platform-go/cmd/server`, `internal/httpapi`, `internal/service` |
+| **gRPC + Protobuf + Buf** | Внутрішній контракт між сервісами/майбутніми мікросервісами на `:50051` (`ControlPlane` + `DataPlane`). Зовнішній контракт для SDK/фронтендів залишається REST/WS/JSON. | `proto/bunbase/v1/bunbase.proto`, `internal/grpcapi` |
+| **NATS JetStream** | Довговічний event log замість Kafka: outbox-relay публікує події в `bunbase.events.>`, JetStream зберігає їх, consumer читає та передає далі. | `internal/events/nats.go` |
+| **Dragonfly** | Redis-сумісний in-memory шар: кеш, rate limiting, дедуплікація подій, лічильники активних WS-підключень/підписок і Pub/Sub для миттєвої розсилки подій між інстансами API. | `internal/realtime/hub.go`, `internal/events/nats.go`, `internal/service/requestauth.go` |
+| **PostgreSQL** | Основна транзакційна БД і source of truth: `platform.*` (акаунти, workspace, проєкти, ключі, правила) та `project_data.*` (документи, realtime-вузли) з RLS. Сюди ж пишеться `outbox_events` в одній транзакції з даними. | `internal/migrations/`, `internal/database/`, `internal/service/` |
+| **sqlc** | Генерація типізованого Go-коду з SQL-запитів; жодного ORM. | `sqlc.yaml`, `internal/sqlc/queries/`, `internal/sqlc/` |
+| **ClickHouse** | OLAP-аналітика: `request_metrics`, агрегати для `/analytics/overview`, серії, p95, помилки та топ-ендпоінти. Якщо ClickHouse недоступний — використовується PostgreSQL-fallback. | `internal/analytics/`, `deploy/go-stack/clickhouse/init.sql` |
+| **Temporal** | Durable workflows для фонових задач (аудит та інші async-процеси): retries, таймаути, відновлення після падінь. | `internal/temporalx/`, `deploy/go-stack/temporal/` |
+| **OpenTelemetry** | Трейси та метрики застосунку; експорт через OTLP `:4317/:4318` у collector, далі — в observability-стек. | `internal/telemetry/`, `deploy/go-stack/otel/` |
+| **Prometheus** | Scrape метрик Go-сервера з `GET /metrics` (`host.docker.internal:3100`), зберігання time-series і побудова запитів. | `deploy/go-stack/prometheus/` |
+| **Grafana** | Візуалізація метрик і дашбордів; провізійний дашборд `bunbase-go.json` на `:3001`. | `deploy/go-stack/grafana/` |
+
+Коротко про потік даних: **PostgreSQL** фіксує зміну + `outbox_events` в одній транзакції → relay публікує в **NATS JetStream** → consumer дедуплікує через **Dragonfly** і робить Pub/Sub → WebSocket-клієнти отримують подію. **ClickHouse** не бере участі в транзакційному шляху — тільки аналітика; **Temporal** — для довгих/повторюваних фонових процесів, а **OpenTelemetry + Prometheus + Grafana** — спостережуваність, не бізнес-логіка.
+
 Направлення незмінних фронтендів на Go-бекенд:
 
 ```bash
