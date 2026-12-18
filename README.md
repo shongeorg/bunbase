@@ -1,13 +1,73 @@
 # BunBase
 
-Навчальна Backend-as-a-Service / SaaS платформа (аналог Firebase, але власний) за специфікацією `project.md`.
-Реалізовано **модульний моноліт** `apps/platform`: контрольна площина (акаунти, workspace, проєкти, API-ключі, Security Rules) + площина даних (колекції, документи, Realtime Database, WebSocket) + event-пайплайн **PostgreSQL Outbox → Kafka → Redis Pub/Sub → WebSocket**.
+**Self-hosted Backend-as-a-Service** — власна альтернатива Firebase: контрольна площина (акаунти, workspace, проєкти, API-ключі, Security Rules), площина даних (колекції, JSON-документи, Realtime Database, WebSocket) та надійний event-пайплайн **PostgreSQL Outbox → Kafka → Redis Pub/Sub → WebSocket**.
 
-Також реалізовано за `project2.md`:
+[![Bun](https://img.shields.io/badge/Bun-1.4%2B-000000?logo=bun&logoColor=white)](https://bun.sh)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io)
+[![Kafka](https://img.shields.io/badge/Kafka-4.1-231F20?logo=apachekafka&logoColor=white)](https://kafka.apache.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![License](https://img.shields.io/badge/license-not%20specified-lightgrey)](#ліцензія)
 
-- **`@bunbase/sdk`** (`packages/sdk`) — тонка TypeScript/JavaScript-обгортка над усім REST + WebSocket API (без моків; кожна операція доступна сирим HTTP);
-- **React demo console** (`apps/demo-frontend`) — React 19 + JavaScript + Vite + React Router + plain CSS, працює лише через `@bunbase/sdk`/REST/WS;
-- тести консолі (Bun Test unit/component/API integration, Playwright E2E, компонентні тести) та k6 load-тест (`tests/k6/api-load.js`).
+Репозиторій містить повний стек для локальної розробки та тестування:
+
+- **`apps/platform`** — модульний моноліт (Elysia + чистий TypeScript): REST API, WebSocket, Security Rules Engine, Outbox → Kafka → Redis → WS пайплайн, RLS-ізоляція тенантів, аналітика;
+- **`packages/sdk`** (`@bunbase/sdk`) — тонка TypeScript/JavaScript-обгортка над усім REST + WebSocket API (без моків; кожна операція доступна сирим HTTP);
+- **`apps/demo-frontend`** — React 19 + JavaScript (JSX) + Vite + React Router + plain CSS demo-консоль, яка працює лише через `@bunbase/sdk`/REST/WS;
+- **тести** — Bun Test unit/component/API integration, Playwright E2E (14 сценаріїв), smoke та k6 load-тест (`tests/k6/api-load.js`).
+
+## Зміст
+
+- [Можливості](#можливості)
+- [Стек](#стек)
+- [Архітектура](#архітектура)
+- [Структура репозиторію](#структура-репозиторію)
+- [Швидкий старт](#швидкий-старт)
+- [Конфігурація (`.env`)](#конфігурація-env)
+- [API](#api)
+- [SDK (`@bunbase/sdk`)](#sdk-bunbasesdk)
+- [Demo console (`apps/demo-frontend`)](#demo-console-appsdemo-frontend)
+- [Security Rules Engine](#security-rules-engine)
+- [Приклади запитів (curl)](#приклади-запитів-curl)
+- [Тестування](#тестування)
+- [Обмеження та наступні кроки](#що-поки-не-реалізовано--наступні-кроки)
+- [Ліцензія](#ліцензія)
+
+## Можливості
+
+### Backend (`apps/platform`)
+
+- **Control plane:** реєстрація/вхід платформених акаунтів, refresh-token rotation, workspace, проєкти, API-ключі (public/secret), керування Security Rules (draft → publish → simulator), аналітика використання.
+- **Data plane:** CRUD JSON-документів у колекціях, курсорна пагінація (`limit`, `cursor`, `order`), фільтр `where` через JSONB containment, автоматичне створення колекції при першому записі.
+- **Realtime Database:** HTTP `get/set/update/delete` для шляхів, WebSocket-підписки на колекції та шляхи, `snapshot` при підписці, `requestId`-кореляція, heartbeat/pong.
+- **Security Rules Engine:** власний лексер, парсер і AST-інтерпретатор без `eval`/`new Function`; default deny; публікуються лише валідовані `published_rules`.
+- **Надійна доставка подій:** транзакційний outbox у PostgreSQL → Kafka → Realtime consumer → Redis Pub/Sub → WebSocket gateways (at-least-once з дедуплікацією за `eventId`).
+- **Ізоляція тенантів:** `project_id` у кожному tenant-рядку, `ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`, runtime-роль `bunbase_app` без `BYPASSRLS`, усі запити до tenant-даних через `withProject(projectId, tx)`.
+- **Project auth:** кінцеві користувачі проєкту з JWT (`typ: "project_user"`, `aud: projectId`), контекст `auth` для правил.
+- **Безпека ключів:** secret-ключі зберігаються лише як хеш і показуються один раз; public-ключі не є секретами — доступ контролюють правила, JWT і серверні перевірки.
+
+### SDK (`packages/sdk`)
+
+- Повне покриття REST API контрольної та data plane, `client.raw()` для довільних запитів.
+- Access token лише в пам'яті клієнта; refresh через HttpOnly cookie `bb_refresh`; single-flight auto-refresh на 401.
+- Realtime WebSocket-клієнт із reconnect, експоненційним backoff і автоматичним відновленням підписок.
+- Нормалізовані помилки `BunBaseError` (`status`, `code`, `details`, `body`).
+
+### Demo console (`apps/demo-frontend`)
+
+- Database Explorer (колекції, документи, JSON editor, пагінація, `where`, режими доступу).
+- Realtime Playground (WS connect/status, підписки, журнал подій, set/update/delete).
+- Security Rules lab (draft/publish + симулятор), Authentication, API Keys, Usage/аналітика.
+- API Playground (`client.raw()`) та ізольований SDK Demo.
+- Access token тільки в пам'яті; у `localStorage` лише `bunbase.workspaceId`; жодних власних бекендів чи моків.
+
+### Тестування та якість
+
+- Bun Test unit + React Testing Library component тести (109 тестів).
+- Live API integration тести (auth, проєкти, ключі, правила, документи, realtime, аналітика, чужі проєкти).
+- Playwright E2E: 14 наскрізних сценаріїв консолі.
+- Платформенний smoke (`outbox → Kafka → Redis → WS`) і k6 load-тест.
 
 ---
 
@@ -22,9 +82,9 @@
 | Auth | argon2id (`Bun.password`), HS256 JWT (WebCrypto) | access token у відповіді, refresh token в HttpOnly cookie |
 | SDK | `packages/sdk` (`@bunbase/sdk`) | TypeScript-обгортка над REST + WS, access token лише в пам'яті, auto-refresh на 401 |
 | Demo console | **React 19 + JavaScript + Vite 6 + React Router 7 + plain CSS** | `apps/demo-frontend`; CSS variables, `@layer`, container queries, без Tailwind/SCSS/Redux |
-| Тести | `bun test` (Rules, SDK, unit/component/API integration), Playwright, k6 | E2E сценарії з `project2.md`, load-тест у `tests/k6/` |
+| Тести | `bun test` (Rules, SDK, unit/component/API integration), Playwright, k6 | E2E сценарії консолі, load-тест у `tests/k6/` |
 
-> У `project.md` стек описаний як «Bun + чистий JavaScript». За рішенням замовника бекенд пишеться **чистим TypeScript** без ORM та важких клієнтів БД; фронтенд-консоль — **чистим JavaScript** (JSX) без TypeScript.
+> Бекенд написаний **чистим TypeScript** без ORM та важких клієнтів БД; фронтенд-консоль — **чистим JavaScript** (JSX) без TypeScript.
 
 ---
 
@@ -53,7 +113,7 @@ Frontend / SDK / curl
         └──── outbox relay ─────┴──────────── consume ───────────┘
 ```
 
-### Realtime-пайплайн (інваріант з `project.md`)
+### Realtime-пайплайн
 
 1. HTTP-запит або WS-повідомлення змінює документ/вузол у PostgreSQL **і в тій самій транзакції** пише рядок у `platform.outbox_events`.
 2. Outbox relay (кожні 250 мс) забирає неопубліковані рядки з `FOR UPDATE SKIP LOCKED`, публікує їх у Kafka `bunbase.events` (ключ партиції = `project_id`) і виставляє `published_at`.
@@ -125,28 +185,34 @@ tests/k6/
 
 ## Швидкий старт
 
-Потрібні Docker Desktop і Bun 1.4+.
+**Потрібно:** [Bun 1.4+](https://bun.sh), Docker Desktop (усі сервіси піднімаються через `docker compose`), вільні порти `3000`, `5432`, `6379`, `9092`, `5173`.
 
 ```bash
-# 1. Конфігурація
+# 1. Клонувати репозиторій
+git clone https://github.com/<your-user>/<your-repo>.git
+cd <your-repo>
+
+# 2. Конфігурація (значення за замовчуванням підходять для локальної розробки)
 cp .env.example .env
 
-# 2. Залежності
+# 3. Залежності (Bun workspaces: apps/*, packages/*)
 bun install
 
-# 3. Інфраструктура (Postgres, Redis, Kafka)
+# 4. Інфраструктура (Postgres 17, Redis 7, Kafka 4.1 KRaft)
 bun run infra:up          # docker compose up -d --wait
 
-# 4. Міграції + seed адміна (ідемпотентно)
+# 5. Міграції + seed адміна (ідемпотентно)
 bun run migrate
 
-# 5. Запуск API (http://localhost:3000)
+# 6. Запуск API (http://localhost:3000)
 bun run dev               # bun --watch apps/platform/src/index.ts
 # або bun run start
 
-# 6. Запуск demo console (http://localhost:5173) в іншому терміналі
+# 7. Запуск demo console (http://localhost:5173) в іншому терміналі
 bun run dev:console       # vite в apps/demo-frontend, проксі /v1 і /health → :3000
 ```
+
+Відкрий `http://localhost:5173/signin` і увійди seed-адміном (нижче) або створи новий акаунт. Для E2E один раз встанови браузер: `bunx playwright install chromium`.
 
 Перевірка:
 
@@ -180,7 +246,7 @@ curl http://localhost:3000/health
 - password: `admin!123456`
 - id: `acc_admin`, workspace: `ws_admin` («Personal»)
 
-У `project.md` рядок 9 буквально вказує `afmin/admin!123456`; це трактується як друкарська помилка в логіні. Seed можна перевизначити через `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` до першого запуску.
+Ці облікові дані призначені лише для локальної розробки. Seed можна перевизначити через `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` до першого запуску.
 
 ---
 
@@ -501,19 +567,35 @@ curl -s -X PUT http://localhost:3000/v1/projects/$PROJECT/realtime/path/rooms/ro
 
 Усі тести працюють проти справжнього API та інфраструктури (без моків у функціональних шляхах).
 
+| Рівень | Інструмент | Команда | Покриття |
+|---|---|---|---|
+| TypeScript | `bun check` | `bun run typecheck` | платформа (30 файлів) |
+| Rules Engine unit | `bun test` | `bun run test` | лексер, парсер, AST-інтерпретатор (15 тестів) |
+| SDK unit | `bun test` | `bun run test:sdk` | fetch/WS інжекція, refresh, reconnect (6 тестів) |
+| SDK integration | `bun test` | `bun run test:sdk:integration` | live API проти `:3000` (144 перевірки) |
+| Console unit + component | Bun Test + RTL/happy-dom | `bun run test:console` | 62 unit + 47 component = 109 тестів |
+| Console API integration | `bun test` | `bun run test:console:integration` | auth, проєкти, ключі, правила, документи, WS, аналітика, чужі проєкти (3 сценарії / 182 перевірки) |
+| Console E2E | Playwright Chromium | `bun run test:console:e2e` | 14 сценаріїв консолі (~30 с) |
+| Platform smoke | Bun | `bun run smoke` | REST + rules + `outbox → Kafka → Redis → WS` |
+| Load | k6 | див. нижче | `/health`, analytics, rules simulator, document CRUD, realtime |
+| Console lint/build | ESLint / Vite | `bun run lint:console` / `bun run build:console` | React/JSX статика та production build |
+
 ```bash
-bun run typecheck                   # bun check (TypeScript)
-bun run test                        # unit: Rules Engine (lexer/parser/evaluator)
-bun run test:sdk                    # unit: @bunbase/sdk (fetch/WS інжекція, refresh, reconnect)
-bun run test:sdk:integration        # live SDK інтеграція проти API :3000
-bun run dev                         # термінал 1: API на :3000
-bun run dev:console                 # термінал 2: Vite на :5173 (потрібен для E2E)
-bun run test:console                # 109 тестів: 62 unit + 47 React component (Bun Test + RTL/happy-dom)
-bun run test:console:integration    # live API integration (auth/workspaces/projects/keys/rules/data/WS/analytics)
-bun run test:console:e2e            # Playwright Chromium, 14 сценаріїв project2.md (~30 с)
-bun run lint:console                # ESLint (React/JSX)
-bun run build:console               # production build (Vite)
-bun run smoke                       # E2E smoke платформи проти запущеного API
+# Швидкий локальний прогін (API має бути запущений на :3000)
+bun run typecheck
+bun run test
+bun run test:sdk
+bun run test:sdk:integration
+bun run test:console
+bun run test:console:integration
+bun run lint:console
+bun run build:console
+bun run smoke
+
+# E2E: API на :3000 + Vite на :5173 (Playwright може підняти Vite сам)
+bun run dev              # термінал 1
+bun run dev:console      # термінал 2 (або дати Playwright підняти)
+bun run test:console:e2e
 ```
 
 Примітки:
@@ -542,9 +624,16 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 
 ## Що поки не реалізовано / наступні кроки
 
-- Analytics worker (Python + Pandas), заповнення `billing_usage`, окремі мікросервіси (зараз — модульний моноліт згідно з рекомендацією `project.md`).
+- Analytics worker (Python + Pandas), заповнення `billing_usage`, окремі мікросервіси (зараз — модульний моноліт).
 - Presence, replay/відновлення підписок після reconnect, presence-облік онлайн-клієнтів.
+- Автоматичні live-оновлення Dashboard/Projects через WebSocket для платформених подій (зараз Realtime Playground підключається вручну, а Dashboard/Projects оновлюються через REST/Refresh).
 - Kafka retry policy/DLQ, ідемпотентний producer, дедуплікація на стороні споживача за складеним ключем (зараз `SET NX` по `eventId`).
 - CORS-конфігурація для браузерного фронтенду на іншому origin (у dev консоль ходить через same-origin Vite-проксі).
 - Розширені запити (`where` поки лише рівність через JSONB containment), TTL-кеш даних, PgBouncer.
-- MongoDB/DynamoDB адаптери та realtime_events (журнал подій для replay) — згідно з `project.md` як окремі експерименти.
+- MongoDB/DynamoDB адаптери та realtime_events (журнал подій для replay) — як окремі експерименти.
+
+---
+
+## Ліцензія
+
+Ліцензію не визначено. Додайте файл `LICENSE` перед публікацією, якщо потрібно обрати MIT/Apache-2.0 тощо.

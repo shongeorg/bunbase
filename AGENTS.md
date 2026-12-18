@@ -2,14 +2,14 @@
 
 ## Repository state
 
-- BunBase implements both `project.md` (backend) and `project2.md` (SDK + React demo console). `mermaid-diagram.png` is the reference architecture diagram.
+- BunBase is a self-hosted BaaS (backend + thin SDK + React demo console). `mermaid-diagram.png` is the architecture diagram. Local specification files (`project.md`, `project2.md`) are gitignored and not part of the public repository.
 - Working code:
   - `apps/platform` — **modular monolith** (Elysia + pure TypeScript) with Docker infra in `docker-compose.yml` (PostgreSQL 17, Redis 7, Kafka 4.1 KRaft).
   - `packages/sdk` — `@bunbase/sdk`, thin TypeScript wrapper over the full REST + WebSocket API.
   - `apps/demo-frontend` — React 19 + **plain JavaScript (JSX)** + Vite + React Router + plain CSS demo console, talking only through `@bunbase/sdk`/REST/WS.
   - `tests/k6/api-load.js` — k6 load test against the real API.
 - `README.md` documents architecture, setup, API, WebSocket protocol, Rules DSL, SDK, console and test commands. Read it before changing behavior.
-- The user explicitly chose **pure TypeScript for the backend** (not plain JS as written in `project.md`) and **no ORM / heavy DB clients**: use Bun's native `SQL` and `RedisClient`. The console is plain JavaScript.
+- **Pure TypeScript for the backend** and **no ORM / heavy DB clients**: use Bun's native `SQL` and `RedisClient`. The console is plain JavaScript.
 
 ## Hard constraints (easy to violate by default)
 
@@ -26,7 +26,7 @@
 - Tenant isolation: every `project_data.*` row has `project_id`; RLS + `FORCE ROW LEVEL SECURITY` are enabled. Runtime uses non-superuser role `bunbase_app`; any query touching `project_data.*` must go through `withProject(projectId, tx)` (including counts/aggregates in `projects.service.ts`). Control plane uses `appSql` with ownership checks.
 - Public API keys are not secrets; access is controlled by rules, JWT, and server-side checks. Secret keys are stored hashed only and must never be returned after initial creation. Secret key / project owner platform JWT bypasses rules by design.
 - Platform auth: access token returned in JSON (client keeps it in memory); refresh token only in `bb_refresh` HttpOnly cookie (`Path=/v1/auth`, `SameSite=Lax`, `Secure` in production) with rotation on refresh. Never `localStorage`.
-- Seed admin: `admin@bunbase.local` / `admin!123456` (env-overridable). `project.md`'s `afmin/admin!123456` is treated as a typo; `bun run migrate` runs migrations and seeds admin idempotently.
+- Seed admin (local development only): `admin@bunbase.local` / `admin!123456` (env-overridable); `bun run migrate` runs migrations and seeds admin idempotently.
 
 ## Important implementation notes
 
