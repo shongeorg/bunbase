@@ -18,7 +18,13 @@
     "test": "bun test apps/platform/test",
     "test:sdk": "bun test packages/sdk/test/unit.test.ts",
     "test:sdk:integration": "bun test packages/sdk/test/sdk.integration.test.ts",
-    "smoke": "bun apps/platform/test/smoke.ts"
+    "smoke": "bun apps/platform/test/smoke.ts",
+    "dev:console": "bun run --cwd apps/demo-frontend dev",
+    "build:console": "bun run --cwd apps/demo-frontend build",
+    "lint:console": "bun run --cwd apps/demo-frontend lint",
+    "test:console": "bun run --cwd apps/demo-frontend test",
+    "test:console:integration": "bun run --cwd apps/demo-frontend test:integration",
+    "test:console:e2e": "bun run --cwd apps/demo-frontend test:e2e"
   },
   "devDependencies": {
     "@types/bun": "latest",

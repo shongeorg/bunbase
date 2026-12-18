@@ -2,17 +2,21 @@
 
 ## Repository state
 
-- BunBase is being implemented from `project.md` **only**; `project2.md` (React demo frontend/console) is currently out of scope. `mermaid-diagram.png` is the reference architecture diagram.
-- Working code lives in `apps/platform` as a **modular monolith** (Elysia + TypeScript) with Docker infra in `docker-compose.yml` (PostgreSQL 17, Redis 7, Kafka 4.1 KRaft).
-- `README.md` documents architecture, setup, API, WebSocket protocol, Rules DSL and current limitations. Read it before changing behavior.
-- The user explicitly chose **pure TypeScript** (not plain JS as written in `project.md`) and **no ORM / heavy DB clients**: use Bun's native `SQL` and `RedisClient`.
+- BunBase implements both `project.md` (backend) and `project2.md` (SDK + React demo console). `mermaid-diagram.png` is the reference architecture diagram.
+- Working code:
+  - `apps/platform` — **modular monolith** (Elysia + pure TypeScript) with Docker infra in `docker-compose.yml` (PostgreSQL 17, Redis 7, Kafka 4.1 KRaft).
+  - `packages/sdk` — `@bunbase/sdk`, thin TypeScript wrapper over the full REST + WebSocket API.
+  - `apps/demo-frontend` — React 19 + **plain JavaScript (JSX)** + Vite + React Router + plain CSS demo console, talking only through `@bunbase/sdk`/REST/WS.
+  - `tests/k6/api-load.js` — k6 load test against the real API.
+- `README.md` documents architecture, setup, API, WebSocket protocol, Rules DSL, SDK, console and test commands. Read it before changing behavior.
+- The user explicitly chose **pure TypeScript for the backend** (not plain JS as written in `project.md`) and **no ORM / heavy DB clients**: use Bun's native `SQL` and `RedisClient`. The console is plain JavaScript.
 
 ## Hard constraints (easy to violate by default)
 
-- **Bun + pure TypeScript only**; Elysia is the HTTP/WS framework. Do not add Next.js/Express/Fastify or an ORM (Drizzle, Prisma, `pg`, `ioredis`, `node-redis`).
+- **Backend: Bun + pure TypeScript only**; Elysia is the HTTP/WS framework. Do not add Next.js/Express/Fastify or an ORM (Drizzle, Prisma, `pg`, `ioredis`, `node-redis`).
 - PostgreSQL via `import { SQL } from "bun"`; Redis via `import { RedisClient } from "bun"`. Kafka uses `kafkajs` because Bun 1.4 has no native Kafka client.
-- `@bunbase/sdk` (when added) must be a thin wrapper: every SDK operation must also be reachable through the raw HTTP API. No mock API/data in functional paths; frontend talks only to BunBase REST/WS, never directly to Postgres/Redis/Kafka.
-- Demo frontend stack when started: React + Vite + React Router + plain CSS (variables, `@layer`, container queries), no Tailwind/SCSS/CSS-in-JS/Redux.
+- `@bunbase/sdk` must stay a thin wrapper: every SDK operation must also be reachable through the raw HTTP API. No mock API/data in functional paths; frontend talks only to BunBase REST/WS, never directly to Postgres/Redis/Kafka.
+- Demo console stack (`apps/demo-frontend`): React + Vite + React Router + plain CSS (variables, `@layer`, container queries), **no TypeScript**, no Next.js, no Tailwind/SCSS/CSS-in-JS/Redux, no own backend. Dev Vite proxy `/v1` (ws: true) and `/health` → `http://localhost:3000` is dev tooling, not a backend.
 - Storage roles: PostgreSQL is the primary multi-tenant DB; Redis = cache/rate limiting/presence/ephemeral fan-out; Kafka = durable event log. MongoDB/DynamoDB are experimental adapters only; Python + Pandas belongs only in a separate analytics worker.
 
 ## Invariants to preserve
@@ -33,17 +37,30 @@
 - Realtime WS path: `/v1/projects/:projectId/realtime/ws?apiKey=...&token=...`; HTTP path uses `/v1/projects/:projectId/realtime/path/*`.
 - Running infra containers and dev server should stay up; do not stop them as cleanup. Restart the API only when a code change requires it, then verify `/health` immediately.
 
+## Important frontend/SDK notes
+
+- Console session: access token only in memory (`@bunbase/sdk` client), refresh via HttpOnly `bb_refresh` cookie (`Path=/v1/auth`, `SameSite=Lax`, `Secure` in prod), single-flight auto-refresh on 401; only `bunbase.workspaceId` goes to `localStorage`, never tokens.
+- Console tests: Bun Test preload `test/setup.js` registers happy-dom but restores Bun native `fetch`/`WebSocket` so live API integration tests work. Playwright dialogs stay in DOM when closed — select `dialog[open]` or unique `data-testid`; duplicate project links exist in sidebar and tabs — scope to `.project-tabs` / `.shell__sidebar`. Cover E2E runs serially with one shared browser context to keep session state across the 14 scenarios.
+- Foreign-project console error is HTTP 404 `PROJECT_NOT_FOUND` exposed as `data-testid="project-access-error"` (no existence leak).
+- k6 is not installed globally in this environment; run `tests/k6/api-load.js` via Docker `grafana/k6` if needed. Don't leave test data cleanup to teardown alone: tests create unique data and clean up project/temp docs where possible.
+
 ## Commands
 
 - `bun run infra:up` — start Postgres/Redis/Kafka (`docker compose up -d --wait`)
 - `bun run migrate` — migrations + admin seed
 - `bun run dev` / `bun run start` — API on `PORT` (default 3000)
+- `bun run dev:console` — Vite console on `http://localhost:5173` (proxies `/v1` + WS and `/health` to :3000)
 - `bun run typecheck` — `bun check` (prefer over `tsc --noEmit`)
 - `bun run test` — Rules Engine unit tests (`apps/platform/test/rules.test.ts`)
+- `bun run test:sdk` / `bun run test:sdk:integration` — SDK unit / live integration tests (integration needs API on :3000)
+- `bun run test:console` — console unit + component tests (Bun Test + RTL/happy-dom)
+- `bun run test:console:integration` — console live API integration tests (needs API on :3000; override `API_URL`)
+- `bun run test:console:e2e` — Playwright Chromium 14 scenarios (needs API; Vite auto-started/reused; `E2E_BASE_URL` override)
+- `bun run lint:console` / `bun run build:console` — ESLint / Vite production build for console
 - `bun run smoke` — E2E smoke (`apps/platform/test/smoke.ts`) against a running server; needs Docker infra and API up
 
 ## Next steps / backlog
 
-- `@bunbase/sdk`, React console (`project2.md`), analytics worker/Pandas, billing usage writes, microservice split.
-- Realtime presence/replay, Kafka DLQ/retries/idempotent producer, richer queries, CORS config, k6 load tests, PgBouncer.
-- Keep `README.md` updated when adding routes, env vars, WS messages, or rules syntax.
+- Analytics worker/Pandas, billing usage writes, microservice split.
+- Realtime presence/replay, Kafka DLQ/retries/idempotent producer, richer queries, CORS config, PgBouncer.
+- Keep `README.md` updated when adding routes, env vars, WS messages, rules syntax, SDK methods, console pages, or test scripts.

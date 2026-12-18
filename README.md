@@ -1,9 +1,13 @@
 # BunBase
 
 Навчальна Backend-as-a-Service / SaaS платформа (аналог Firebase, але власний) за специфікацією `project.md`.
-На цьому етапі реалізовано **модульний моноліт** `apps/platform`: контрольна площина (акаунти, workspace, проєкти, API-ключі, Security Rules) + площина даних (колекції, документи, Realtime Database, WebSocket) + event-пайплайн **PostgreSQL Outbox → Kafka → Redis Pub/Sub → WebSocket**.
+Реалізовано **модульний моноліт** `apps/platform`: контрольна площина (акаунти, workspace, проєкти, API-ключі, Security Rules) + площина даних (колекції, документи, Realtime Database, WebSocket) + event-пайплайн **PostgreSQL Outbox → Kafka → Redis Pub/Sub → WebSocket**.
 
-`project2.md` (React-консоль/фронтенд) поки не реалізовується.
+Також реалізовано за `project2.md`:
+
+- **`@bunbase/sdk`** (`packages/sdk`) — тонка TypeScript/JavaScript-обгортка над усім REST + WebSocket API (без моків; кожна операція доступна сирим HTTP);
+- **React demo console** (`apps/demo-frontend`) — React 19 + JavaScript + Vite + React Router + plain CSS, працює лише через `@bunbase/sdk`/REST/WS;
+- тести консолі (Bun Test unit/component/API integration, Playwright E2E, компонентні тести) та k6 load-тест (`tests/k6/api-load.js`).
 
 ---
 
@@ -16,8 +20,11 @@
 | Redis | **Redis 7** (Docker) | нативний `RedisClient` з `"bun"` — без `ioredis`/`node-redis` |
 | Kafka | **Apache Kafka 4.1** (KRaft, Docker) | `kafkajs` — єдина стороння runtime-залежність для messaging, бо в Bun 1.4 немає нативного Kafka-клієнта |
 | Auth | argon2id (`Bun.password`), HS256 JWT (WebCrypto) | access token у відповіді, refresh token в HttpOnly cookie |
+| SDK | `packages/sdk` (`@bunbase/sdk`) | TypeScript-обгортка над REST + WS, access token лише в пам'яті, auto-refresh на 401 |
+| Demo console | **React 19 + JavaScript + Vite 6 + React Router 7 + plain CSS** | `apps/demo-frontend`; CSS variables, `@layer`, container queries, без Tailwind/SCSS/Redux |
+| Тести | `bun test` (Rules, SDK, unit/component/API integration), Playwright, k6 | E2E сценарії з `project2.md`, load-тест у `tests/k6/` |
 
-> У `project.md` стек описаний як «Bun + чистий JavaScript». За рішенням замовника проєкт пишеться **чистим TypeScript** без ORM та важких клієнтів БД.
+> У `project.md` стек описаний як «Bun + чистий JavaScript». За рішенням замовника бекенд пишеться **чистим TypeScript** без ORM та важких клієнтів БД; фронтенд-консоль — **чистим JavaScript** (JSX) без TypeScript.
 
 ---
 
@@ -101,6 +108,17 @@ apps/platform/
   test/
     rules.test.ts               # unit-тести Rules Engine
     smoke.ts                    # E2E smoke: REST + rules + outbox→Kafka→Redis→WS
+packages/sdk/
+  src/                          # client.ts, realtime.ts, errors.ts, types.ts, index.ts (@bunbase/sdk)
+  test/                         # unit.test.ts + sdk.integration.test.ts
+apps/demo-frontend/
+  src/                          # React-консоль: app/, components/, features/, lib/, pages/, services/, styles/
+  test/                         # Bun Test: setup.js, unit/, components/, api/
+  e2e/                          # Playwright: console.spec.js (14 сценаріїв) + helpers.js
+  vite.config.js                # dev-проксі /v1 (ws: true) і /health → localhost:3000
+  playwright.config.js
+tests/k6/
+  api-load.js                   # k6 load-тест реального API
 ```
 
 ---
@@ -125,6 +143,9 @@ bun run migrate
 # 5. Запуск API (http://localhost:3000)
 bun run dev               # bun --watch apps/platform/src/index.ts
 # або bun run start
+
+# 6. Запуск demo console (http://localhost:5173) в іншому терміналі
+bun run dev:console       # vite в apps/demo-frontend, проксі /v1 і /health → :3000
 ```
 
 Перевірка:
@@ -141,8 +162,14 @@ curl http://localhost:3000/health
 | `bun run infra:up` / `infra:down` / `infra:logs` / `infra:reset` | керування Docker-сервісами (`reset` видаляє volumes) |
 | `bun run migrate` | застосувати нові SQL-міграції + seed адміна |
 | `bun run dev` / `bun run start` | API з watch / без watch |
+| `bun run dev:console` | Vite dev-сервер консолі на `http://localhost:5173` |
+| `bun run build:console` / `bun run lint:console` | production build / ESLint консолі |
 | `bun run typecheck` | `bun check` (TypeScript-перевірка) |
-| `bun run test` | unit-тести (`bun test apps/platform/test`) |
+| `bun run test` | unit-тести Rules Engine (`bun test apps/platform/test`) |
+| `bun run test:sdk` / `bun run test:sdk:integration` | unit / live integration тести `@bunbase/sdk` |
+| `bun run test:console` | unit + component тести консолі (Bun Test + RTL/happy-dom) |
+| `bun run test:console:integration` | API integration тести консолі проти запущеного API |
+| `bun run test:console:e2e` | Playwright E2E (14 сценаріїв; потрібні API і Vite) |
 | `bun run smoke` | E2E smoke проти запущеного API (`API_URL` за замовчуванням `http://localhost:3000`) |
 
 ### Seed-адмін
@@ -329,6 +356,63 @@ ws://localhost:3000/v1/projects/:projectId/realtime/ws?apiKey=<public-or-secret-
 
 ---
 
+## SDK (`@bunbase/sdk`)
+
+`packages/sdk` — тонка обгортка без власного бекенду/моків. Кожна операція SDK відповідає реальному HTTP/WS-виклику; `client.raw()` дає доступ до довільного запиту (використовується API Playground).
+
+```js
+import { createClient, BunBaseError } from "@bunbase/sdk";
+
+const client = createClient({ baseUrl: "http://localhost:3000" }); // у браузері baseUrl можна лишити порожнім
+const session = await client.auth.signIn({ email, password });    // accessToken тримається лише в пам'яті клієнта
+
+const workspace = await client.workspaces.create({ name: "Demo" });
+const { project, apiKeys } = await client.projects.create(workspace.id, { name: "App" });
+
+const projectClient = client.project(project.id, { apiKey: apiKeys.public.key });
+const posts = projectClient.documents("posts");
+await posts.create({ id: "post-1", data: { title: "Hello" } });
+const list = await posts.list({ limit: 20, order: "desc", where: { published: true } });
+
+const ws = projectClient.realtime.ws({ reconnect: true });
+await ws.connect();
+ws.onEvent((event) => console.log(event.eventType, event.subscription));
+await ws.subscribePath("/rooms/room_1");
+```
+
+Можливості:
+
+- control plane: `auth` (signUp/signIn/refresh/signOut/me; refresh-cookie `bb_refresh` передається через `credentials: "include"`, auto-refresh один раз на 401 із single-flight), `workspaces`, `projects`, `apiKeys`, `rules` (draft/publish/test), `collections`, `analytics`, `projectUsers`;
+- project client: `project(projectId, { apiKey, token? })` → `documents(collection)` CRUD + `list`, `realtime` HTTP (`get/set/update/delete`) та `realtime.ws()` із reconnect + повторною підпискою, `auth.signUp/signIn/me` для кінцевих користувачів;
+- `BunBaseError` з `status`, `code`, `details`, `body`; усі помилки API нормалізуються.
+
+---
+
+## Demo console (`apps/demo-frontend`)
+
+Окремий React-застосунок (лише JavaScript/JSX, без TypeScript): Vite + React Router + plain CSS (design tokens, `@layer`, container queries, responsive Grid/Flexbox, нативні transitions). Жодного власного бекенду, прямого доступу до Postgres/Redis/Kafka чи моків — усе через `@bunbase/sdk`/REST/WS. У dev режимі Vite проксіює `/v1` (включно з WebSocket) і `/health` на `http://localhost:3000`, тому HttpOnly refresh-cookie працює same-origin без CORS.
+
+Маршрути:
+
+| Шлях | Сторінка |
+|---|---|
+| `/signin`, `/signup` | вхід/реєстрація платформених акаунтів (`@bunbase/sdk` auth) |
+| `/app` | Dashboard + onboarding створення workspace |
+| `/app/projects` | список/створення проєкту (одноразовий показ public/secret ключів) |
+| `/app/projects/:projectId` | Overview проєкту (статистика, health, ключі) |
+| `/app/projects/:projectId/database` | Database Explorer: колекції, документи, JSON editor, pagination, `where`, режими доступу (public/project user/secret/platform) |
+| `/app/projects/:projectId/realtime` | Realtime Playground: WS connect/status, підписки, event log, set/update/delete |
+| `/app/projects/:projectId/auth` | кінцеві користувачі проєкту (signup/signin/me) |
+| `/app/projects/:projectId/rules` | Security Rules: JSON editor draft/publish + симулятор правил |
+| `/app/projects/:projectId/api-keys` | API-ключі (створення/відкликання, secret лише один раз) |
+| `/app/projects/:projectId/usage` | Usage/аналітика (`analytics.overview`, графіки) |
+| `/app/projects/:projectId/playground`, `/app/api-playground` | API Playground: довільні HTTP-запити через `client.raw()` |
+| `/app/sdk-demo` | ізольований SDK Demo: свіжий клієнт, project user, CRUD, realtime, перевірка правил і помилки після видалення |
+
+Сесія: access token зберігається лише в пам'яті React/SDK-клієнта; refresh token — тільки в HttpOnly cookie `bb_refresh` (`Path=/v1/auth`, `SameSite=Lax`, `Secure` у production). У `localStorage` зберігається лише вибраний workspace id (`bunbase.workspaceId`), ніколи JWT/токени. Після reload сесія відновлюється через `/v1/auth/refresh`. Чужий проєкт повертає `404 PROJECT_NOT_FOUND` (без витоку існування).
+
+---
+
 ## Security Rules Engine
 
 Власна граматика: лексер → рекурсивний спуск → AST → безпечний інтерпретатор. `eval`, `new Function` та динамічне виконання коду не використовуються.
@@ -415,23 +499,52 @@ curl -s -X PUT http://localhost:3000/v1/projects/$PROJECT/realtime/path/rooms/ro
 
 ## Тестування
 
+Усі тести працюють проти справжнього API та інфраструктури (без моків у функціональних шляхах).
+
 ```bash
-bun run typecheck                   # bun check
+bun run typecheck                   # bun check (TypeScript)
 bun run test                        # unit: Rules Engine (lexer/parser/evaluator)
-bun run dev                         # в іншому терміналі
-bun run smoke                       # E2E проти запущеного API + Docker-інфраструктури
+bun run test:sdk                    # unit: @bunbase/sdk (fetch/WS інжекція, refresh, reconnect)
+bun run test:sdk:integration        # live SDK інтеграція проти API :3000
+bun run dev                         # термінал 1: API на :3000
+bun run dev:console                 # термінал 2: Vite на :5173 (потрібен для E2E)
+bun run test:console                # 109 тестів: 62 unit + 47 React component (Bun Test + RTL/happy-dom)
+bun run test:console:integration    # live API integration (auth/workspaces/projects/keys/rules/data/WS/analytics)
+bun run test:console:e2e            # Playwright Chromium, 14 сценаріїв project2.md (~30 с)
+bun run lint:console                # ESLint (React/JSX)
+bun run build:console               # production build (Vite)
+bun run smoke                       # E2E smoke платформи проти запущеного API
 ```
 
-`smoke.ts` перевіряє: health, вхід seed-адміна, ротацію refresh cookie, створення проєкту, відсутність витоку secret-ключа, draft/publish/симулятор правил, реєстрацію кінцевих користувачів, заборону/дозвіл CRUD за правилами, bypass secret-ключем, пайплайн `outbox → Kafka → Redis → WS` для документів і realtime-вузлів, WS `set`, пагінацію/фільтр `where`, статистику проєкту, заборону API-ключа чужого проєкту, каскадне видалення.
+Примітки:
+
+- `bun run test:console:integration` потребує запущений API; базовий URL перевизначається через `API_URL` (деф. `http://localhost:3000`).
+- `bun run test:console:e2e` потребує запущений API + Vite (Playwright сам підніме Vite, якщо порт 5173 вільний; `reuseExistingServer: true`) та встановлений браузер: `bunx playwright install chromium`. Базовий URL — `E2E_BASE_URL` (деф. `http://localhost:5173`).
+- E2E створює реальні акаунти/проєкти з унікальними email у тестовій БД і проходить усі 14 сценаріїв: signup, workspace, project, collection, document create/edit/delete, realtime connect, подія в другій вкладці, security rules, заборона чужого проєкту, session restore, API Playground, SDK Demo.
+- `smoke.ts` перевіряє: health, вхід seed-адміна, ротацію refresh cookie, створення проєкту, відсутність витоку secret-ключа, draft/publish/симулятор правил, реєстрацію кінцевих користувачів, заборону/дозвіл CRUD за правилами, bypass secret-ключем, пайплайн `outbox → Kafka → Redis → WS` для документів і realtime-вузлів, WS `set`, пагінацію/фільтр `where`, статистику проєкту, заборону API-ключа чужого проєкту, каскадне видалення.
+
+### k6 load-тест
+
+`tests/k6/api-load.js` створює тимчасовий проєкт (workspace, правила, колекція, project user, public-ключ на VU), проганяє змішане навантаження (`/health`, analytics overview, rules simulator, rule-protected CRUD документів, realtime path set/get) і прибирає проєкт у `teardown`. Порогові значення: `http_req_failed < 2%`, `p95 < 750 ms`, `checks > 98%`.
+
+```bash
+# Локально (якщо встановлено k6)
+k6 run tests/k6/api-load.js
+k6 run -e BASE_URL=http://localhost:3000 -e K6_PEAK_VUS=10 tests/k6/api-load.js
+
+# Через Docker (Windows: шлях до скриптів можна передати як volume)
+docker run --rm --add-host=host.docker.internal:host-gateway \
+  -e BASE_URL=http://host.docker.internal:3000 \
+  -v "$PWD/tests/k6:/scripts:ro" grafana/k6 run /scripts/api-load.js
+```
 
 ---
 
 ## Що поки не реалізовано / наступні кроки
 
-- `@bunbase/sdk` (тонка обгортка над HTTP/WS API) та React-консоль з `project2.md`.
 - Analytics worker (Python + Pandas), заповнення `billing_usage`, окремі мікросервіси (зараз — модульний моноліт згідно з рекомендацією `project.md`).
 - Presence, replay/відновлення підписок після reconnect, presence-облік онлайн-клієнтів.
 - Kafka retry policy/DLQ, ідемпотентний producer, дедуплікація на стороні споживача за складеним ключем (зараз `SET NX` по `eventId`).
-- CORS-конфігурація для браузерного фронтенду на іншому origin.
-- Розширені запити (`where` поки лише рівність через JSONB containment), TTL-кеш даних, PgBouncer, load-тести k6.
+- CORS-конфігурація для браузерного фронтенду на іншому origin (у dev консоль ходить через same-origin Vite-проксі).
+- Розширені запити (`where` поки лише рівність через JSONB containment), TTL-кеш даних, PgBouncer.
 - MongoDB/DynamoDB адаптери та realtime_events (журнал подій для replay) — згідно з `project.md` як окремі експерименти.
