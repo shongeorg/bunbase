@@ -1,9 +1,11 @@
 import { Elysia, t } from "elysia";
 import { unauthorized } from "../lib/errors";
 import {
+  getProjectUser,
   listProjectUsers,
   signInProjectUser,
   signUpProjectUser,
+  updateProjectUserData,
   verifyProjectUserToken,
 } from "../services/projectAuth.service";
 import { assertProjectOwned } from "../services/projects.service";
@@ -57,7 +59,8 @@ export const projectAuthRoutes = new Elysia({
     const token = extractBearer(headers.authorization ?? headers.Authorization);
     if (!token) throw unauthorized("Missing project user token", "MISSING_TOKEN");
     const auth = await verifyProjectUserToken(token, params.projectId);
-    return { user: { id: auth.uid, email: auth.email ?? null } };
+    const user = await getProjectUser(params.projectId, auth.uid);
+    return { user: { ...user, projectId: params.projectId } };
   })
   .get("/users", async ({ headers, params, query }) => {
     const { account } = await requirePlatformAuth(headers);
@@ -65,4 +68,14 @@ export const projectAuthRoutes = new Elysia({
     const limit = query.limit ? Number(query.limit) : undefined;
     const users = await listProjectUsers(params.projectId, limit);
     return { users };
-  });
+  })
+  .patch(
+    "/users/:userId",
+    async ({ headers, params, body }) => {
+      const { account } = await requirePlatformAuth(headers);
+      await assertProjectOwned(account.id, params.projectId);
+      const user = await updateProjectUserData(params.projectId, params.userId, body.data);
+      return { user };
+    },
+    { body: t.Object({ data: t.Record(t.String(), t.Any()) }) },
+  );

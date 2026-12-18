@@ -1,4 +1,4 @@
-# BunBase
+﻿# BunBase
 
 **Self-hosted Backend-as-a-Service** — власна альтернатива Firebase: контрольна площина (акаунти, workspace, проєкти, API-ключі, Security Rules), площина даних (колекції, JSON-документи, Realtime Database, WebSocket) та надійний event-пайплайн **PostgreSQL Outbox → Kafka → Redis Pub/Sub → WebSocket**.
 
@@ -637,3 +637,4 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 ## Ліцензія
 
 Ліцензію не визначено. Додайте файл `LICENSE` перед публікацією, якщо потрібно обрати MIT/Apache-2.0 тощо.
+

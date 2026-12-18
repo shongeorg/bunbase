@@ -633,6 +633,19 @@ export class ProjectUsersApi {
     );
     return response.users;
   }
+
+  /** Owner-only profile data update (merge). Use `{ data: { role: "manager" } }` to promote a user. */
+  async update(
+    projectId: string,
+    userId: string,
+    input: { data: Record<string, unknown> },
+  ): Promise<ProjectUserSummary> {
+    const response = await this.client.request<{ user: ProjectUserSummary }>(
+      `/v1/projects/${enc(projectId)}/auth/users/${enc(userId)}`,
+      { method: "PATCH", auth: true, body: input },
+    );
+    return response.user;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -771,7 +784,9 @@ export class ProjectAuthApi {
     if (!bearer) {
       throw new BunBaseError("Missing project user token", { code: "MISSING_TOKEN", status: 401 });
     }
-    const response = await this.project.bunbase.request<{ user: { id: string; email: string | null } }>(
+    const response = await this.project.bunbase.request<{
+      user: { id: string; email: string | null; data?: Record<string, unknown>; createdAt?: string };
+    }>(
       `/v1/projects/${enc(this.project.projectId)}/auth/me`,
       {
         headers: {
@@ -784,8 +799,8 @@ export class ProjectAuthApi {
       id: response.user.id,
       projectId: this.project.projectId,
       email: response.user.email ?? "",
-      data: {},
-      createdAt: "",
+      data: response.user.data ?? {},
+      createdAt: response.user.createdAt ?? "",
     };
   }
 }

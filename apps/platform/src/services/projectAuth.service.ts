@@ -1,6 +1,6 @@
 import { withProject } from "../db/client";
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from "../lib/crypto";
-import { conflict, unauthorized } from "../lib/errors";
+import { conflict, notFound, unauthorized } from "../lib/errors";
 import { newProjectUserId } from "../lib/ids";
 import type { RuleAuthContext } from "../lib/rules";
 import { normalizeEmail, validatePassword } from "./auth.service";
@@ -21,6 +21,13 @@ export interface ProjectUserSession {
 }
 
 const PROJECT_TOKEN_TTL_SECONDS = 3600;
+export const DEFAULT_PROJECT_USER_ROLE = "customer";
+
+function roleFromData(data: Record<string, unknown>): string {
+  return typeof data.role === "string" && data.role.trim().length > 0
+    ? data.role.trim()
+    : DEFAULT_PROJECT_USER_ROLE;
+}
 
 function mapProjectUser(row: Record<string, any>): ProjectUser {
   return {
@@ -40,6 +47,7 @@ async function issueProjectToken(user: ProjectUser): Promise<ProjectUserSession>
       aud: user.projectId,
       uid: user.id,
       email: user.email,
+      role: roleFromData(user.data),
     },
     PROJECT_TOKEN_TTL_SECONDS,
   );
@@ -59,6 +67,8 @@ export async function signUpProjectUser(
   validatePassword(input.password);
   const extraData =
     input.data && typeof input.data === "object" && !Array.isArray(input.data) ? input.data : {};
+  // Self-service signup can never grant a privileged role: roles are owner-managed.
+  const safeData = { ...extraData, role: DEFAULT_PROJECT_USER_ROLE };
   const passwordHash = await hashPassword(input.password);
   const id = newProjectUserId();
 
@@ -73,7 +83,7 @@ export async function signUpProjectUser(
     }
     const rows = await tx`
       insert into project_data.project_users (id, project_id, email, password_hash, data)
-      values (${id}, ${projectId}, ${email}, ${passwordHash}, ${tx.json(extraData)})
+      values (${id}, ${projectId}, ${email}, ${passwordHash}, ${tx.json(safeData)})
       returning *
     `;
     return issueProjectToken(mapProjectUser(rows[0] as Record<string, any>));
@@ -109,6 +119,65 @@ export interface ProjectUserSummary {
   email: string;
   data: Record<string, unknown>;
   createdAt: string;
+}
+
+/** Owner-only update of a project user's profile data (e.g. promote to `role: "manager"`). */
+export async function updateProjectUserData(
+  projectId: string,
+  userId: string,
+  patch: Record<string, unknown>,
+): Promise<ProjectUserSummary> {
+  if (typeof patch !== "object" || patch === null || Array.isArray(patch)) {
+    throw conflict("Profile data must be an object", "INVALID_PROJECT_USER_DATA");
+  }
+  return withProject(projectId, async (tx) => {
+    const rows = await tx`
+      select * from project_data.project_users
+      where project_id = ${projectId} and id = ${userId}
+      limit 1
+    `;
+    const existing = rows[0] as Record<string, any> | undefined;
+    if (!existing) throw notFound("Project user not found", "PROJECT_USER_NOT_FOUND");
+    const currentData = (existing.data ?? {}) as Record<string, unknown>;
+    const nextData = { ...currentData, ...patch };
+    if (typeof nextData.role !== "string" || nextData.role.trim().length === 0) {
+      nextData.role = DEFAULT_PROJECT_USER_ROLE;
+    }
+    const updated = await tx`
+      update project_data.project_users
+      set data = ${tx.json(nextData)}
+      where project_id = ${projectId} and id = ${userId}
+      returning id, email, data, created_at
+    `;
+    const row = updated[0] as Record<string, any>;
+    return {
+      id: String(row.id),
+      email: String(row.email),
+      data: (row.data ?? {}) as Record<string, unknown>,
+      createdAt: new Date(row.created_at).toISOString(),
+    };
+  });
+}
+
+export async function getProjectUser(
+  projectId: string,
+  userId: string,
+): Promise<ProjectUserSummary> {
+  return withProject(projectId, async (tx) => {
+    const rows = await tx`
+      select id, email, data, created_at from project_data.project_users
+      where project_id = ${projectId} and id = ${userId}
+      limit 1
+    `;
+    const row = rows[0] as Record<string, any> | undefined;
+    if (!row) throw notFound("Project user not found", "PROJECT_USER_NOT_FOUND");
+    return {
+      id: String(row.id),
+      email: String(row.email),
+      data: (row.data ?? {}) as Record<string, unknown>,
+      createdAt: new Date(row.created_at).toISOString(),
+    };
+  });
 }
 
 /** Owner-only list of end users registered in a project (never includes password hashes). */

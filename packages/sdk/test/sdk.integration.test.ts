@@ -243,8 +243,17 @@ describe("BunBase SDK (integration against a running API)", () => {
 
         const signedInAlice = await anonProject.auth.signIn({ email: aliceEmail, password });
         expect(signedInAlice.user.id).toBe(aliceSession.user.id);
+        expect(signedInAlice.user.data.role).toBe("customer");
         expect((await anonProject.auth.me(signedInAlice.accessToken)).email).toBe(aliceEmail);
         await expect(anonProject.auth.me()).rejects.toMatchObject({ code: "MISSING_TOKEN" });
+
+        const promoted = await owner.projectUsers.update(projectId, aliceSession.user.id, {
+          data: { role: "manager" },
+        });
+        expect(promoted.data.role).toBe("manager");
+        const managerSignIn = await anonProject.auth.signIn({ email: aliceEmail, password });
+        expect(managerSignIn.user.data.role).toBe("manager");
+        expect((await anonProject.auth.me(managerSignIn.accessToken)).data.role).toBe("manager");
 
         const aliceProject = owner.project(projectId, {
           apiKey: publicKey,

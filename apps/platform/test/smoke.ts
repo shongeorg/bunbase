@@ -115,6 +115,10 @@ async function main() {
         update: "auth.uid == document.ownerId",
         delete: "auth.uid == document.ownerId",
       },
+      staff: {
+        read: "auth != null && auth.token.role == 'manager'",
+        create: "auth != null && auth.token.role == 'manager'",
+      },
     },
     realtime: {
       "/rooms/**": {
@@ -160,6 +164,45 @@ async function main() {
   });
   assert(user2.status === 201, "second project user signup");
   const user2Token: string = user2.body.accessToken;
+
+  // Project-user roles: self-signup cannot pick a privileged role; owner promotes explicitly.
+  const selfPromoted = await jsonRequest("POST", `/v1/projects/${projectId}/auth/signup`, {
+    apiKey: publicKey,
+    body: { email: "mallory@example.com", password: "password123", data: { role: "manager" } },
+  });
+  assert(selfPromoted.status === 201 && selfPromoted.body.user.data.role === "customer", "signup forces customer role");
+  const staffDeniedBefore = await jsonRequest("POST", `/v1/projects/${projectId}/collections/staff/documents`, {
+    apiKey: publicKey,
+    token: user1Token,
+    body: { data: { note: "denied" } },
+  });
+  assert(staffDeniedBefore.status === 403, `customer cannot use manager rules, got ${staffDeniedBefore.status}`);
+  const patchUserAnon = await jsonRequest("PATCH", `/v1/projects/${projectId}/auth/users/${uid1}`, {
+    body: { data: { role: "manager" } },
+  });
+  assert(patchUserAnon.status === 401, `user role update requires platform auth, got ${patchUserAnon.status}`);
+  const promoted = await jsonRequest("PATCH", `/v1/projects/${projectId}/auth/users/${uid1}`, {
+    token: freshAdminToken,
+    body: { data: { role: "manager", displayName: "Alice Manager" } },
+  });
+  assert(promoted.status === 200 && promoted.body.user.data.role === "manager", "owner promotes user");
+  const user1ManagerSignIn = await jsonRequest("POST", `/v1/projects/${projectId}/auth/signin`, {
+    apiKey: publicKey,
+    body: { email: "alice@example.com", password: "password123" },
+  });
+  assert(user1ManagerSignIn.status === 200, "promoted user signs in");
+  const user1ManagerToken: string = user1ManagerSignIn.body.accessToken;
+  const meManager = await jsonRequest("GET", `/v1/projects/${projectId}/auth/me`, {
+    apiKey: publicKey,
+    token: user1ManagerToken,
+  });
+  assert(meManager.status === 200 && meManager.body.user.data.role === "manager", "project auth me exposes role data");
+  const staffAllowed = await jsonRequest("POST", `/v1/projects/${projectId}/collections/staff/documents`, {
+    apiKey: publicKey,
+    token: user1ManagerToken,
+    body: { data: { note: "allowed" } },
+  });
+  assert(staffAllowed.status === 201, `manager role claim passes rules, got ${staffAllowed.status}`);
 
   // 5. Documents + rules enforcement
   const anonCreate = await jsonRequest("POST", `/v1/projects/${projectId}/collections/posts/documents`, {
@@ -289,8 +332,8 @@ async function main() {
   // Project overview stats must count tenant rows through RLS context.
   const statsOverview = await jsonRequest("GET", `/v1/projects/${projectId}`, { token: freshAdminToken });
   assert(statsOverview.status === 200, `overview stats ${statsOverview.status}`);
-  assert(statsOverview.body.project.stats.documents === 2, `stats documents=2, got ${statsOverview.body.project.stats.documents}`);
-  assert(statsOverview.body.project.stats.collections === 2, `stats collections=2, got ${statsOverview.body.project.stats.collections}`);
+  assert(statsOverview.body.project.stats.documents === 3, `stats documents=3, got ${statsOverview.body.project.stats.documents}`);
+  assert(statsOverview.body.project.stats.collections === 3, `stats collections=3, got ${statsOverview.body.project.stats.collections}`);
   assert(statsOverview.body.project.stats.realtimeNodes === 1, `stats realtimeNodes=1, got ${statsOverview.body.project.stats.realtimeNodes}`);
   assert(statsOverview.body.project.stats.apiKeys === 2, `stats apiKeys=2, got ${statsOverview.body.project.stats.apiKeys}`);
 
@@ -305,7 +348,7 @@ async function main() {
   const usersList = await jsonRequest("GET", `/v1/projects/${projectId}/auth/users`, {
     token: freshAdminToken,
   });
-  assert(usersList.status === 200 && usersList.body.users.length === 2, `project users listed, got ${usersList.status}`);
+  assert(usersList.status === 200 && usersList.body.users.length === 3, `project users listed, got ${usersList.status}`);
   assert(!JSON.stringify(usersList.body).includes("password"), "project users response hides password hash");
   const usersAnon = await jsonRequest("GET", `/v1/projects/${projectId}/auth/users`);
   assert(usersAnon.status === 401, `project users list requires platform auth, got ${usersAnon.status}`);
