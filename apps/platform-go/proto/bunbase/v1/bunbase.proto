@@ -1,0 +1,488 @@
+syntax = "proto3";
+
+package bunbase.v1;
+
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/shongeorg/bunbase/apps/platform-go/internal/gen/bunbase/v1;bunbasev1";
+
+// ControlPlane exposes the owner/platform APIs of BunBase over gRPC.
+// Authentication: metadata `authorization: Bearer <platform access token>`.
+service ControlPlane {
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc SignUp(SignUpRequest) returns (AuthSessionResponse);
+  rpc SignIn(SignInRequest) returns (AuthSessionResponse);
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+  rpc CreateWorkspace(CreateWorkspaceRequest) returns (CreateWorkspaceResponse);
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse);
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+  rpc GetRules(GetRulesRequest) returns (RulesResponse);
+  rpc SaveDraftRules(SaveDraftRulesRequest) returns (RulesResponse);
+  rpc PublishRules(PublishRulesRequest) returns (RulesResponse);
+  rpc TestRules(TestRulesRequest) returns (TestRulesResponse);
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+  rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
+  rpc DeleteCollection(DeleteCollectionRequest) returns (DeleteCollectionResponse);
+  rpc ListProjectUsers(ListProjectUsersRequest) returns (ListProjectUsersResponse);
+  rpc UpdateProjectUser(UpdateProjectUserRequest) returns (UpdateProjectUserResponse);
+  rpc GetAnalyticsOverview(GetAnalyticsOverviewRequest) returns (GetAnalyticsOverviewResponse);
+}
+
+// DataPlane exposes project-scoped document and realtime-node operations.
+// Authentication: metadata `x-api-key: <public or secret project key>` and an
+// optional `authorization: Bearer <project-user token>` evaluated by Security Rules.
+service DataPlane {
+  rpc GetDocument(GetDocumentRequest) returns (DocumentResponse);
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc CreateDocument(CreateDocumentRequest) returns (DocumentResponse);
+  rpc UpdateDocument(UpdateDocumentRequest) returns (DocumentResponse);
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
+  rpc GetRealtimeNode(GetRealtimeNodeRequest) returns (RealtimeNodeResponse);
+  rpc SetRealtimeNode(SetRealtimeNodeRequest) returns (RealtimeNodeResponse);
+  rpc DeleteRealtimeNode(DeleteRealtimeNodeRequest) returns (DeleteRealtimeNodeResponse);
+}
+
+message HealthRequest {}
+
+message ServiceStatus {
+  bool postgres = 1;
+  bool redis = 2;
+  bool kafka = 3;
+  bool dragonfly = 4;
+  bool nats = 5;
+  bool clickhouse = 6;
+  bool temporal = 7;
+}
+
+message HealthResponse {
+  string status = 1;
+  ServiceStatus services = 2;
+  string timestamp = 3;
+  string version = 4;
+}
+
+message Account {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string role = 4;
+  string created_at = 5;
+}
+
+message AuthSession {
+  Account account = 1;
+  string access_token = 2;
+  string token_type = 3;
+  int64 expires_in = 4;
+  string refresh_token = 5;
+  int64 refresh_token_max_age = 6;
+}
+
+message SignUpRequest {
+  string email = 1;
+  string password = 2;
+  string name = 3;
+}
+
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message AuthSessionResponse {
+  AuthSession session = 1;
+}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  Account account = 1;
+}
+
+message Workspace {
+  string id = 1;
+  string account_id = 2;
+  string name = 3;
+  string created_at = 4;
+}
+
+message ListWorkspacesRequest {}
+
+message ListWorkspacesResponse {
+  repeated Workspace workspaces = 1;
+}
+
+message CreateWorkspaceRequest {
+  string name = 1;
+}
+
+message CreateWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message Project {
+  string id = 1;
+  string workspace_id = 2;
+  string name = 3;
+  string status = 4;
+  string created_at = 5;
+  string updated_at = 6;
+}
+
+message ProjectStats {
+  int32 collections = 1;
+  int32 documents = 2;
+  int32 realtime_nodes = 3;
+  int32 api_keys = 4;
+}
+
+message PublicKey {
+  string id = 1;
+  string name = 2;
+  string key = 3;
+  string created_at = 4;
+}
+
+message ProjectOverview {
+  Project project = 1;
+  ProjectStats stats = 2;
+  repeated PublicKey public_keys = 3;
+}
+
+message ApiKeyRecord {
+  string id = 1;
+  string project_id = 2;
+  string type = 3;
+  string name = 4;
+  string prefix = 5;
+  optional string public_key = 6;
+  optional string key = 7;
+  string created_at = 8;
+  optional string revoked_at = 9;
+  optional string last_used_at = 10;
+}
+
+message CreatedProject {
+  Project project = 1;
+  ApiKeyRecord public_key = 2;
+  ApiKeyRecord secret_key = 3;
+}
+
+message ListProjectsRequest {
+  string workspace_id = 1;
+}
+
+message ListProjectsResponse {
+  repeated Project projects = 1;
+}
+
+message CreateProjectRequest {
+  string workspace_id = 1;
+  string name = 2;
+}
+
+message CreateProjectResponse {
+  CreatedProject created = 1;
+}
+
+message GetProjectRequest {
+  string project_id = 1;
+}
+
+message GetProjectResponse {
+  ProjectOverview project = 1;
+}
+
+message DeleteProjectRequest {
+  string project_id = 1;
+}
+
+message DeleteProjectResponse {}
+
+message ListApiKeysRequest {
+  string project_id = 1;
+}
+
+message ListApiKeysResponse {
+  repeated ApiKeyRecord api_keys = 1;
+}
+
+message CreateApiKeyRequest {
+  string project_id = 1;
+  string type = 2;
+  string name = 3;
+}
+
+message CreateApiKeyResponse {
+  ApiKeyRecord api_key = 1;
+}
+
+message RevokeApiKeyRequest {
+  string project_id = 1;
+  string key_id = 2;
+}
+
+message RevokeApiKeyResponse {}
+
+message RulesState {
+  string project_id = 1;
+  string draft_json = 2;
+  string published_json = 3;
+  int32 version = 4;
+  string updated_at = 5;
+  optional string published_at = 6;
+}
+
+message GetRulesRequest {
+  string project_id = 1;
+}
+
+message SaveDraftRulesRequest {
+  string project_id = 1;
+  string rules_json = 2;
+}
+
+message PublishRulesRequest {
+  string project_id = 1;
+}
+
+message RulesResponse {
+  RulesState rules = 1;
+}
+
+message RuleTestAuth {
+  string uid = 1;
+  string email = 2;
+}
+
+message TestRulesRequest {
+  string project_id = 1;
+  string rules_json = 2;
+  bool use_draft = 3;
+  bool has_use_draft = 4;
+  string action = 5;
+  string collection = 6;
+  string path = 7;
+  bool has_auth = 8;
+  RuleTestAuth auth = 9;
+  string document_json = 10;
+  string request_data_json = 11;
+  string method = 12;
+}
+
+message RuleTestResult {
+  bool allowed = 1;
+  string reason = 2;
+  string action = 3;
+  string evaluated = 4;
+}
+
+message TestRulesResponse {
+  RuleTestResult result = 1;
+}
+
+message CollectionRecord {
+  string id = 1;
+  string project_id = 2;
+  string name = 3;
+  string created_at = 4;
+}
+
+message ListCollectionsRequest {
+  string project_id = 1;
+}
+
+message ListCollectionsResponse {
+  repeated CollectionRecord collections = 1;
+}
+
+message CreateCollectionRequest {
+  string project_id = 1;
+  string name = 2;
+}
+
+message CreateCollectionResponse {
+  CollectionRecord collection = 1;
+}
+
+message DeleteCollectionRequest {
+  string project_id = 1;
+  string name = 2;
+}
+
+message DeleteCollectionResponse {}
+
+message ProjectUser {
+  string id = 1;
+  string project_id = 2;
+  string email = 3;
+  google.protobuf.Struct data = 4;
+  string created_at = 5;
+}
+
+message ListProjectUsersRequest {
+  string project_id = 1;
+  int32 limit = 2;
+}
+
+message ListProjectUsersResponse {
+  repeated ProjectUser users = 1;
+}
+
+message UpdateProjectUserRequest {
+  string project_id = 1;
+  string user_id = 2;
+  google.protobuf.Struct data = 3;
+}
+
+message UpdateProjectUserResponse {
+  ProjectUser user = 1;
+}
+
+message AnalyticsSeriesPoint {
+  string timestamp = 1;
+  int32 requests = 2;
+  int32 errors = 3;
+  double avg_latency_ms = 4;
+}
+
+message AnalyticsEndpoint {
+  string method = 1;
+  string path = 2;
+  int32 requests = 3;
+  int32 errors = 4;
+  double avg_latency_ms = 5;
+}
+
+message AnalyticsStatusCount {
+  int32 status = 1;
+  int32 count = 2;
+}
+
+message AnalyticsRecentError {
+  string method = 1;
+  string path = 2;
+  int32 status = 3;
+  int32 duration_ms = 4;
+  string created_at = 5;
+}
+
+message AnalyticsOverview {
+  string window = 1;
+  int64 window_ms = 2;
+  int32 requests = 3;
+  int32 errors = 4;
+  double error_rate = 5;
+  double avg_latency_ms = 6;
+  double p95_latency_ms = 7;
+  int32 active_connections = 8;
+  int32 active_subscriptions = 9;
+  repeated AnalyticsSeriesPoint series = 10;
+  repeated AnalyticsEndpoint endpoints = 11;
+  repeated AnalyticsStatusCount status_codes = 12;
+  repeated AnalyticsRecentError recent_errors = 13;
+}
+
+message GetAnalyticsOverviewRequest {
+  string project_id = 1;
+  string window = 2;
+}
+
+message GetAnalyticsOverviewResponse {
+  AnalyticsOverview analytics = 1;
+}
+
+message Document {
+  string id = 1;
+  string project_id = 2;
+  string collection = 3;
+  google.protobuf.Struct data = 4;
+  int32 version = 5;
+  string created_at = 6;
+  string updated_at = 7;
+}
+
+message GetDocumentRequest {
+  string project_id = 1;
+  string collection = 2;
+  string doc_id = 3;
+}
+
+message ListDocumentsRequest {
+  string project_id = 1;
+  string collection = 2;
+  int32 limit = 3;
+  string cursor = 4;
+  string order = 5;
+  string where_json = 6;
+}
+
+message ListDocumentsResponse {
+  repeated Document documents = 1;
+  optional string next_cursor = 2;
+}
+
+message CreateDocumentRequest {
+  string project_id = 1;
+  string collection = 2;
+  optional string id = 3;
+  google.protobuf.Struct data = 4;
+}
+
+message DocumentResponse {
+  Document document = 1;
+}
+
+message UpdateDocumentRequest {
+  string project_id = 1;
+  string collection = 2;
+  string doc_id = 3;
+  google.protobuf.Struct data = 4;
+  bool merge = 5;
+  bool replace = 6;
+}
+
+message DeleteDocumentRequest {
+  string project_id = 1;
+  string collection = 2;
+  string doc_id = 3;
+}
+
+message DeleteDocumentResponse {}
+
+message RealtimeNode {
+  string path = 1;
+  google.protobuf.Value value = 2;
+  int32 version = 3;
+  optional string updated_at = 4;
+  bool exists = 5;
+}
+
+message GetRealtimeNodeRequest {
+  string project_id = 1;
+  string path = 2;
+}
+
+message RealtimeNodeResponse {
+  RealtimeNode node = 1;
+}
+
+message SetRealtimeNodeRequest {
+  string project_id = 1;
+  string path = 2;
+  google.protobuf.Value value = 3;
+  bool merge = 4;
+}
+
+message DeleteRealtimeNodeRequest {
+  string project_id = 1;
+  string path = 2;
+}
+
+message DeleteRealtimeNodeResponse {}

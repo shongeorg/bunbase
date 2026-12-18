@@ -4,9 +4,11 @@
 
 - BunBase is a self-hosted BaaS (backend + thin SDK + React demo console). `mermaid-diagram.png` is the architecture diagram. Local specification files (`project.md`, `project2.md`) are gitignored and not part of the public repository.
 - Working code:
-  - `apps/platform` — **modular monolith** (Elysia + pure TypeScript) with Docker infra in `docker-compose.yml` (PostgreSQL 17, Redis 7, Kafka 4.1 KRaft).
+  - `apps/platform` — legacy **modular monolith** (Elysia + pure TypeScript) with Docker infra in `docker-compose.yml` (PostgreSQL 17, Redis 7, Kafka 4.1 KRaft). Kept as reference; dev runtime moved to Go.
+  - `apps/platform-go` — **Go backend rewrite** preserving the same REST/WS/JSON contracts (HTTP `:3100`, gRPC `:50051`): gRPC/Protobuf/Buf, NATS JetStream, Dragonfly, PostgreSQL + sqlc, ClickHouse, Temporal, OpenTelemetry, Prometheus, Grafana. Infra in `docker-compose.go.yml` + `deploy/go-stack/`; env vars (`GO_PORT`, `DRAGONFLY_URL`, `NATS_URL`, `CLICKHOUSE_ADDR`, `TEMPORAL_*`). Same DB/schema/migrations/seed as Bun; `/health` keeps compatible `services` and adds `backends`.
   - `packages/sdk` — `@bunbase/sdk`, thin TypeScript wrapper over the full REST + WebSocket API.
   - `apps/demo-frontend` — React 19 + **plain JavaScript (JSX)** + Vite + React Router + plain CSS demo console, talking only through `@bunbase/sdk`/REST/WS.
+  - `apps/ecoflow-store` — Astro 7 SSR EcoFlow mini-shop (Ukrainian) + manager admin, talking only through `@bunbase/sdk`/REST/WS; proxies `/v1`/WS to `BUNBASE_API_URL`.
   - `tests/k6/api-load.js` — k6 load test against the real API.
 - `README.md` documents architecture, setup, API, WebSocket protocol, Rules DSL, SDK, console and test commands. Read it before changing behavior.
 - **Pure TypeScript for the backend** and **no ORM / heavy DB clients**: use Bun's native `SQL` and `RedisClient`. The console is plain JavaScript.

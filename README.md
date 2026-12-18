@@ -622,6 +622,44 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 
 ---
 
+## Go-бекенд (`apps/platform-go`)
+
+Повний перепис бекенду на **Go** зі збереженням контрактів REST/WS/JSON (SDK, консоль і storefront не змінюються). Стек: Go + gRPC/Protobuf (Buf) + NATS JetStream + Dragonfly + PostgreSQL + sqlc + ClickHouse + Temporal + OpenTelemetry + Prometheus + Grafana.
+
+```bash
+# 1. Інфраструктура Go-стеку (Postgres/Redis/Kafka з docker-compose.yml вже можуть бути запущені)
+docker compose -f docker-compose.yml -f docker-compose.go.yml --profile go up -d --wait \
+  nats dragonfly clickhouse temporal temporal-ui otel-collector prometheus grafana
+
+# 2. Міграції + seed (ідемпотентно, та сама БД що й у Bun-версії)
+cd apps/platform-go
+go run ./cmd/migrate
+
+# 3. Сервер (HTTP :3100, gRPC :50051)
+go run ./cmd/server
+# або: go build -o bin/bunbase-server.exe ./cmd/server && ./bin/bunbase-server.exe
+```
+
+Порти Go-стеку (щоб не конфліктувати з Bun API :3000): HTTP `:3100` (`GO_PORT`/`PORT`), gRPC `:50051` (`GRPC_PORT`), Dragonfly `:6380`, ClickHouse HTTP `18123` / native `19000`, Temporal `:7233` (UI `:8233`), Prometheus `:9090`, Grafana `:3001`, OTLP `:4317/:4318`. Метрики Go-сервера — `GET /metrics`; Prometheus scrape-ить `host.docker.internal:3100`.
+
+`/health` зберігає сумісний формат (`services: {postgres, redis, kafka}`, де `redis` — Dragonfly, `kafka` — NATS JetStream), а додаткові бекенди винесені в поле `backends: {dragonfly, nats, clickhouse, temporal}`. Outbox-пайплайн той самий: PostgreSQL data + outbox в одній транзакції → NATS JetStream → consumer → Dragonfly Pub/Sub → WebSocket. Rules Engine портовано 1:1 (lexer/parser/AST, без `eval`), RLS через `bunbase_app` + `withProject`. gRPC-контракт — `proto/bunbase/v1/bunbase.proto` (`ControlPlane` + `DataPlane`), генерація — `buf generate`, SQL — `sqlc generate`.
+
+Направлення незмінних фронтендів на Go-бекенд:
+
+```bash
+# demo console (Vite proxy /v1 + WS -> :3100)
+VITE_API_PROXY_TARGET=http://localhost:3100 bun run dev:console
+
+# EcoFlow storefront (Astro server + dev proxy -> :3100)
+BUNBASE_API_URL=http://localhost:3100 bun run --cwd apps/ecoflow-store dev
+```
+
+### EcoFlow storefront (`apps/ecoflow-store`)
+
+Astro 7 SSR + `@bunbase/sdk` магазин EcoFlow (українською): каталог, кошик, промокоди, checkout, realtime-статус замовлення, чат з менеджером і менеджерська адмінка (`orders | chats | products | nodes | analytics`). Дані (колекції, правила, товари, чати, вузли) лежать у BunBase; бекенд можна перемикати між Bun `:3000` і Go `:3100` через `BUNBASE_API_URL` / `VITE_API_PROXY_TARGET`. Демо-акаунти: менеджер `manager@ecoflow.ua` / `EcoFlowManager#2026`, клієнт `customer@ecoflow.ua` / `EcoFlowClient#2026`; `bun run --cwd apps/ecoflow-store setup` створює/оновлює демо-дані.
+
+---
+
 ## Що поки не реалізовано / наступні кроки
 
 - Analytics worker (Python + Pandas), заповнення `billing_usage`, окремі мікросервіси (зараз — модульний моноліт).

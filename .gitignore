@@ -4,6 +4,7 @@ dist/
 coverage/
 playwright-report/
 test-results/
+apps/platform-go/bin/
 *.log
 .DS_Store
 

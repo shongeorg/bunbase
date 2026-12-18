@@ -1,0 +1,149 @@
+# Go backend stack (Go + gRPC + NATS JetStream + Dragonfly + ClickHouse + Temporal).
+# Usage (from repo root, keeps the existing Postgres/SDK contract):
+#   docker compose -f docker-compose.yml -f docker-compose.go.yml --profile go up -d --wait \
+#     nats dragonfly clickhouse temporal temporal-ui otel-collector prometheus grafana
+#
+# Host ports are shifted where the Bun stack already owns the default port:
+#   Dragonfly 6380, ClickHouse HTTP 18123 / native 19000, Grafana 3001,
+#   Temporal UI 8233, Prometheus 9090, NATS 4222/8222, OTLP 4317/4318.
+
+services:
+  nats:
+    image: nats:2.10-alpine
+    container_name: bunbase-nats
+    restart: unless-stopped
+    command: ["-js", "-m", "8222", "--store_dir", "/data"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - bunbase_natsdata:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    profiles: ["go"]
+
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    container_name: bunbase-dragonfly
+    restart: unless-stopped
+    ulimits:
+      memlock: -1
+    ports:
+      - "6380:6379"
+    volumes:
+      - bunbase_dragonflydata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    profiles: ["go"]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: bunbase-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: bunbase_analytics
+      CLICKHOUSE_USER: bunbase
+      CLICKHOUSE_PASSWORD: bunbase
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "18123:8123"
+      - "19000:9000"
+    volumes:
+      - bunbase_clickhousedata:/var/lib/clickhouse
+      - ./deploy/go-stack/clickhouse/init.sql:/docker-entrypoint-initdb.d/001_analytics.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    profiles: ["go"]
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    container_name: bunbase-temporal
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_USER: bunbase
+      POSTGRES_PWD: bunbase
+      POSTGRES_SEEDS: postgres
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/dynamicconfig.yaml
+    volumes:
+      - ./deploy/go-stack/temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/dynamicconfig.yaml:ro
+    ports:
+      - "7233:7233"
+    profiles: ["go"]
+
+  temporal-ui:
+    image: temporalio/ui:2.31.2
+    container_name: bunbase-temporal-ui
+    restart: unless-stopped
+    depends_on:
+      - temporal
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:8233
+    ports:
+      - "8233:8080"
+    profiles: ["go"]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    container_name: bunbase-otel-collector
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./deploy/go-stack/otel/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    profiles: ["go"]
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: bunbase-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./deploy/go-stack/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - bunbase_prometheusdata:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "9090:9090"
+    profiles: ["go"]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: bunbase-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/go-stack/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/go-stack/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - bunbase_grafanadata:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    profiles: ["go"]
+
+volumes:
+  bunbase_natsdata:
+  bunbase_dragonflydata:
+  bunbase_clickhousedata:
+  bunbase_prometheusdata:
+  bunbase_grafanadata:

@@ -1,0 +1,86 @@
+{
+  "uid": "bunbase-go-overview",
+  "title": "BunBase Go Backend — Overview",
+  "tags": ["bunbase", "go", "realtime"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "HTTP requests / second",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(bunbase_http_requests_total[1m]))",
+          "legendFormat": "requests/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP errors (4xx/5xx) / second",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(bunbase_http_requests_total{status=~\"4..|5..\"}[1m]))",
+          "legendFormat": "errors/s",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP request duration p95 (seconds)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(bunbase_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Active WebSocket connections & subscriptions",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        { "expr": "bunbase_realtime_connections", "legendFormat": "ws connections", "refId": "A" },
+        { "expr": "bunbase_realtime_subscriptions", "legendFormat": "ws subscriptions", "refId": "B" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Outbox relay & NATS -> WS events",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        { "expr": "sum(rate(bunbase_outbox_published_total[1m]))", "legendFormat": "outbox published/s", "refId": "A" },
+        { "expr": "sum(rate(bunbase_realtime_events_delivered_total[1m]))", "legendFormat": "ws events delivered/s", "refId": "B" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "gRPC requests / second",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "bunbase-prometheus" },
+      "targets": [
+        { "expr": "sum(rate(bunbase_grpc_requests_total[1m]))", "legendFormat": "rpc/s", "refId": "A" }
+      ]
+    }
+  ]
+}
