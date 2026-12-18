@@ -7,3 +7,7 @@ playwright-report/
 test-results/
 *.log
 .DS_Store
+
+# Local specification documents (not part of the public repository)
+project.md
+project2.md
