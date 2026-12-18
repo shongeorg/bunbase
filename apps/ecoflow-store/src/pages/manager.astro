@@ -1,0 +1,570 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout
+  title="Панель менеджера"
+  description="Робоче місце менеджера EcoFlow Store: замовлення, чати, каталог товарів, вузли BunBase Realtime та аналітика магазину."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Панель менеджера</span>
+    </nav>
+
+    <div class="empty-state" id="manager-gate" hidden>
+      <span class="empty-state__icon"><Icon name="shield" size={28} /></span>
+      <h1 style="font-size: clamp(1.8rem, 4vw, 2.5rem)">Вхід для менеджера</h1>
+      <p>
+        Панель менеджера доступна лише акаунтам із роллю <code>manager</code>. Роль призначає
+        власник проєкту через BunBase Auth.
+      </p>
+      <div class="cluster" style="justify-content:center">
+        <button class="btn btn--primary btn--lg" type="button" data-auth-open="signin">
+          <Icon name="user" size={19} />
+          Увійти як менеджер
+        </button>
+        <a class="btn btn--outline btn--lg" href="/">На головну</a>
+      </div>
+      <p class="muted" style="font-size: 0.84rem">
+        Демо-менеджер: manager@ecoflow.ua / EcoFlowManager#2026
+      </p>
+    </div>
+
+    <div class="empty-state" id="manager-denied" hidden>
+      <span class="empty-state__icon"><Icon name="shield" size={28} /></span>
+      <h1 style="font-size: clamp(1.8rem, 4vw, 2.5rem)">Потрібна роль менеджера</h1>
+      <p>
+        Ваш акаунт клієнта не має доступу до панелі менеджера. Перейдіть у власний кабінет, щоб
+        побачити свої замовлення та чат із підтримкою.
+      </p>
+      <div class="cluster" style="justify-content:center">
+        <a class="btn btn--primary btn--lg" href="/account">
+          <Icon name="user" size={19} />
+          Особистий кабінет
+        </a>
+        <button class="btn btn--outline btn--lg" type="button" data-signout>
+          <Icon name="logout" size={18} />
+          Вийти
+        </button>
+      </div>
+    </div>
+
+    <div class="loading-block" id="manager-loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Завантажуємо робоче місце менеджера…</p>
+    </div>
+
+    <div id="manager-app" hidden>
+      <header class="manager-head">
+        <div>
+          <span class="eyebrow">EcoFlow Store · Operations</span>
+          <h1 style="font-size: clamp(1.9rem, 4vw, 2.8rem)">Панель менеджера</h1>
+          <p class="muted" style="margin-block-start: 0.4rem">
+            Замовлення, чати, каталог, вузли та аналітика оновлюються в реальному часі через BunBase
+            SDK і Realtime.
+          </p>
+        </div>
+        <div class="cluster">
+          <span class="presence">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="manager-live-status">Realtime очікує</span>
+          </span>
+          <button class="btn btn--outline btn--sm" type="button" data-signout>
+            <Icon name="logout" size={16} />
+            Вийти
+          </button>
+        </div>
+      </header>
+
+      <p class="alert alert--error mb-2" id="manager-error" role="alert" hidden></p>
+
+      <div class="stat-grid" aria-label="Ключові показники магазину">
+        <div class="stat-card">
+          <span>Усього замовлень</span>
+          <strong id="stat-orders">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Нові замовлення</span>
+          <strong id="stat-new-orders">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Діалогів із клієнтами</span>
+          <strong id="stat-chats">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Позицій із низьким залишком</span>
+          <strong id="stat-low-stock">0</strong>
+        </div>
+      </div>
+
+      <div class="tabbar" role="tablist" aria-label="Розділи панелі менеджера">
+        <button
+          type="button"
+          role="tab"
+          id="manager-tab-orders"
+          data-manager-tab="orders"
+          aria-selected="true"
+          aria-controls="manager-pane-orders"
+        >
+          <Icon name="package" size={17} />
+          Замовлення
+          <span class="tab-count" id="tab-count-orders" hidden>0</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="manager-tab-chats"
+          data-manager-tab="chats"
+          aria-selected="false"
+          aria-controls="manager-pane-chats"
+          tabindex="-1"
+        >
+          <Icon name="chat" size={17} />
+          Чати
+          <span class="tab-count" id="tab-count-chats" hidden>0</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="manager-tab-products"
+          data-manager-tab="products"
+          aria-selected="false"
+          aria-controls="manager-pane-products"
+          tabindex="-1"
+        >
+          <Icon name="box" size={17} />
+          Товари
+          <span class="tab-count" id="tab-count-products" hidden>0</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="manager-tab-nodes"
+          data-manager-tab="nodes"
+          aria-selected="false"
+          aria-controls="manager-pane-nodes"
+          tabindex="-1"
+        >
+          <Icon name="sparkles" size={17} />
+          Вузли
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="manager-tab-analytics"
+          data-manager-tab="analytics"
+          aria-selected="false"
+          aria-controls="manager-pane-analytics"
+          tabindex="-1"
+        >
+          <Icon name="dashboard" size={17} />
+          Аналітика
+        </button>
+      </div>
+
+      <!-- Orders -->
+      <section
+        id="manager-pane-orders"
+        class="mt-3"
+        role="tabpanel"
+        aria-labelledby="manager-tab-orders"
+      >
+        <div class="cluster" style="justify-content:space-between; margin-block-end:0.85rem">
+          <h2 style="font-size: 1.35rem">Замовлення клієнтів</h2>
+          <label class="sort-field" for="manager-order-filter">
+            Статус:
+            <select id="manager-order-filter" name="orderStatusFilter">
+              <option value="all">Усі статуси</option>
+              <option value="new">Нове</option>
+              <option value="paid">Оплачено</option>
+              <option value="packed">Зібрано</option>
+              <option value="shipped">Відправлено</option>
+              <option value="delivered">Доставлено</option>
+              <option value="cancelled">Скасовано</option>
+            </select>
+          </label>
+        </div>
+        <div class="manager-orders" id="manager-orders"></div>
+        <div class="empty-state" id="manager-orders-empty" hidden>
+          <span class="empty-state__icon"><Icon name="package" size={28} /></span>
+          <h3>Замовлень із таким статусом немає</h3>
+          <p>Змініть фільтр або зачекайте на нові замовлення з магазину.</p>
+        </div>
+      </section>
+
+      <!-- Chats -->
+      <section
+        id="manager-pane-chats"
+        class="mt-3"
+        role="tabpanel"
+        aria-labelledby="manager-tab-chats"
+        hidden
+      >
+        <h2 style="font-size: 1.35rem; margin-block-end: 0.85rem">Чати з клієнтами</h2>
+        <div class="manager-chat">
+          <aside class="panel panel--padded" aria-label="Список діалогів">
+            <div class="panel-title">
+              <h3 style="font-size: 1.05rem">Діалоги</h3>
+            </div>
+            <div class="conversation-list" id="conversation-list"></div>
+            <div class="empty-state" id="conversations-empty" style="padding: 1.25rem 0.5rem" hidden>
+              <span class="empty-state__icon"><Icon name="chat" size={24} /></span>
+              <p>Ще немає діалогів. Клієнт створює чат на сторінці підтримки.</p>
+            </div>
+          </aside>
+
+          <div>
+            <div class="empty-state panel panel--padded" id="manager-chat-empty">
+              <span class="empty-state__icon"><Icon name="chat" size={26} /></span>
+              <h3>Оберіть діалог ліворуч</h3>
+              <p>
+                Повідомлення клієнтів приходять у реальному часі. Відкрийте діалог, щоб прочитати
+                історію та відповісти.
+              </p>
+            </div>
+
+            <section
+              class="panel chat-card"
+              id="manager-chat-card"
+              aria-labelledby="manager-chat-title"
+              hidden
+            >
+              <header class="chat-head">
+                <div class="chat-head__who">
+                  <span class="avatar avatar--dark" id="manager-chat-avatar" aria-hidden="true">
+                    <Icon name="user" size={19} />
+                  </span>
+                  <div>
+                    <strong id="manager-chat-title" style="display:block">Клієнт</strong>
+                    <span class="muted" id="manager-chat-email" style="font-size:0.78rem"></span>
+                  </div>
+                </div>
+                <span class="presence">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  Live-чат · WebSocket
+                </span>
+              </header>
+
+              <div
+                class="chat-messages"
+                id="manager-chat-messages"
+                role="log"
+                aria-live="polite"
+                aria-label="Повідомлення діалогу"
+              ></div>
+
+              <form class="chat-composer" id="manager-chat-form" novalidate>
+                <label class="visually-hidden" for="manager-chat-input">Відповідь клієнту</label>
+                <textarea
+                  id="manager-chat-input"
+                  name="message"
+                  rows="1"
+                  maxlength="2000"
+                  placeholder="Напишіть відповідь клієнту…"
+                  autocomplete="off"
+                  required
+                ></textarea>
+                <button class="btn btn--primary" id="manager-chat-send" type="submit">
+                  <Icon name="send" size={18} />
+                  Надіслати
+                </button>
+              </form>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- Products (catalog CRUD + stock) -->
+      <section
+        id="manager-pane-products"
+        class="mt-3"
+        role="tabpanel"
+        aria-labelledby="manager-tab-products"
+        hidden
+      >
+        <div class="cluster" style="justify-content:space-between; margin-block-end:0.85rem">
+          <div>
+            <h2 style="font-size: 1.35rem">Каталог товарів</h2>
+            <p class="muted" style="font-size: 0.88rem">
+              Створюйте, редагуйте та видаляйте документи колекції <code>products</code> і
+              керуйте залишками. Вітрина й кошик отримують новий залишок через
+              <code>/stock/&lt;id&gt;</code>.
+            </p>
+          </div>
+          <button class="btn btn--primary" type="button" data-product-new>
+            <Icon name="box" size={18} />
+            Додати товар
+          </button>
+        </div>
+        <div class="panel panel--padded">
+          <div class="stock-table-wrap">
+            <table class="stock-table">
+              <caption class="visually-hidden">Керування товарами та залишками EcoFlow</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Товар</th>
+                  <th scope="col">Категорія</th>
+                  <th scope="col">Ціна</th>
+                  <th scope="col">Залишок</th>
+                  <th scope="col">Дії</th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="products-empty" style="padding: 1.5rem 1rem" hidden>
+            <span class="empty-state__icon"><Icon name="box" size={26} /></span>
+            <h3>Каталог порожній</h3>
+            <p>Додайте перший товар, щоб він одразу зʼявився у вітрині магазину.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Realtime nodes -->
+      <section
+        id="manager-pane-nodes"
+        class="mt-3"
+        role="tabpanel"
+        aria-labelledby="manager-tab-nodes"
+        hidden
+      >
+        <div class="cluster" style="justify-content:space-between; margin-block-end:0.85rem">
+          <div>
+            <h2 style="font-size: 1.35rem">Вузли BunBase Realtime</h2>
+            <p class="muted" style="font-size: 0.88rem">
+              Firebase-подібний редактор шляхів: читання, запис JSON та видалення вузлів. Доступ
+              визначають опубліковані правила; невідомі шляхи за замовчуванням заборонені.
+            </p>
+          </div>
+          <button class="btn btn--outline" type="button" id="node-refresh">
+            <Icon name="refresh" size={17} />
+            Оновити значення
+          </button>
+        </div>
+
+        <div class="node-grid">
+          <div class="panel panel--padded">
+            <div class="panel-title">
+              <h3 style="font-size: 1.05rem">Відомі вузли проєкту</h3>
+              <span class="badge badge--neutral">Realtime DB</span>
+            </div>
+            <div class="node-list" id="node-list"></div>
+            <div class="empty-state" id="node-list-empty" style="padding: 1.25rem 0.5rem" hidden>
+              <p>Немає відомих шляхів. Створіть товар або замовлення, щоб побачити відповідні вузли.</p>
+            </div>
+          </div>
+
+          <div class="panel panel--padded">
+            <div class="panel-title">
+              <h3 style="font-size: 1.05rem">Редактор вузла</h3>
+              <span class="badge badge--lime">GET · PUT · DELETE</span>
+            </div>
+            <div class="stack" style="--stack-gap: 0.85rem">
+              <div class="field">
+                <label for="node-path">Шлях вузла</label>
+                <input
+                  class="input"
+                  id="node-path"
+                  type="text"
+                  placeholder="/store/banner"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <span class="hint">
+                  Дозволені правила: <code>/store/banner</code>, <code>/stock/*</code>,
+                  <code>/order-status/*</code>, <code>/chat/**</code>.
+                </span>
+              </div>
+              <div class="field">
+                <label for="node-value">Значення (JSON)</label>
+                <textarea
+                  class="textarea mono-textarea"
+                  id="node-value"
+                  rows="9"
+                  spellcheck="false"
+                  placeholder='{ "title": "Готуйся до зими з EcoFlow", "active": true }'
+                ></textarea>
+              </div>
+              <p class="promo-status" id="node-status" aria-live="polite"></p>
+              <div class="cluster">
+                <button class="btn btn--outline" type="button" id="node-load-btn">
+                  <Icon name="search" size={17} />
+                  Завантажити
+                </button>
+                <button class="btn btn--primary" type="button" id="node-save-btn">
+                  <Icon name="check" size={17} />
+                  Зберегти (PUT)
+                </button>
+                <button class="btn btn--danger" type="button" id="node-delete-btn">
+                  <Icon name="trash" size={17} />
+                  Видалити
+                </button>
+              </div>
+              <div class="source-note">
+                <Icon name="info" size={18} />
+                <span>
+                  Зміни в <code>/store/banner</code> миттєво оновлюють банер на головній, а
+                  <code>/stock/&lt;id&gt;</code> — наявність у каталозі, картці товару й кошику.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section
+        id="manager-pane-analytics"
+        class="mt-3"
+        role="tabpanel"
+        aria-labelledby="manager-tab-analytics"
+        hidden
+      >
+        <h2 style="font-size: 1.35rem; margin-block-end: 0.85rem">Аналітика магазину</h2>
+        <div id="analytics-content"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Product create/edit dialog -->
+  <dialog id="product-dialog" class="auth-dialog admin-dialog" aria-labelledby="product-dialog-title">
+    <div class="auth-dialog__inner">
+      <div class="auth-dialog__head">
+        <div>
+          <span class="eyebrow">Каталог · BunBase product document</span>
+          <h2 id="product-dialog-title">Новий товар</h2>
+        </div>
+        <button
+          class="auth-dialog__close"
+          type="button"
+          data-product-dialog-close
+          aria-label="Закрити форму товару"
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+
+      <p class="auth-alert" id="product-alert" role="alert" hidden></p>
+
+      <form id="product-form" class="product-admin-form" novalidate>
+        <input type="hidden" name="productId" id="product-id" />
+
+        <div class="form-grid">
+          <div class="field field--full">
+            <label for="product-name">Назва товару</label>
+            <input class="input" id="product-name" name="name" type="text" required placeholder="EcoFlow DELTA Pro 3" />
+          </div>
+          <div class="field">
+            <label for="product-slug">Slug (URL)</label>
+            <input class="input" id="product-slug" name="slug" type="text" required pattern="[a-z0-9\-]+" placeholder="delta-pro-3" autocomplete="off" spellcheck="false" />
+            <span class="hint">Латиниця, цифри та дефіс. Використовується в <code>/product/&lt;slug&gt;</code>.</span>
+          </div>
+          <div class="field">
+            <label for="product-sku">Артикул (SKU)</label>
+            <input class="input" id="product-sku" name="sku" type="text" required placeholder="EF-DP3-4096" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="product-category">Категорія</label>
+            <select class="select" id="product-category" name="categoryId" required></select>
+          </div>
+          <div class="field">
+            <label for="product-image">Зображення (шлях або URL)</label>
+            <input class="input" id="product-image" name="image" type="text" list="product-image-options" required placeholder="/assets/products/delta-pro-3.svg" autocomplete="off" spellcheck="false" />
+            <datalist id="product-image-options"></datalist>
+          </div>
+          <div class="field">
+            <label for="product-price">Ціна, ₴</label>
+            <input class="input" id="product-price" name="price" type="number" min="0" step="1" required placeholder="189999" />
+          </div>
+          <div class="field">
+            <label for="product-old-price">Стара ціна, ₴ <span class="muted">(необовʼязково)</span></label>
+            <input class="input" id="product-old-price" name="oldPrice" type="number" min="0" step="1" placeholder="209999" />
+          </div>
+          <div class="field">
+            <label for="product-stock">Залишок, шт.</label>
+            <input class="input" id="product-stock" name="stock" type="number" min="0" step="1" required value="10" />
+            <span class="hint">0 — «Немає в наявності», 1–5 — «Мало на складі».</span>
+          </div>
+          <div class="field">
+            <label for="product-badge">Бейдж <span class="muted">(необовʼязково)</span></label>
+            <input class="input" id="product-badge" name="badge" type="text" maxlength="24" placeholder="Хіт · Новинка · -10%" />
+          </div>
+          <div class="field">
+            <label for="product-capacity">Ємність, Вт·год</label>
+            <input class="input" id="product-capacity" name="capacityWh" type="number" min="0" step="1" placeholder="4096" />
+          </div>
+          <div class="field">
+            <label for="product-output">Потужність, Вт</label>
+            <input class="input" id="product-output" name="outputW" type="number" min="0" step="1" placeholder="3600" />
+          </div>
+          <div class="field">
+            <label for="product-solar">Сонячний вхід, Вт</label>
+            <input class="input" id="product-solar" name="solarInputW" type="number" min="0" step="1" placeholder="2600" />
+          </div>
+          <div class="field">
+            <label for="product-weight">Вага, кг</label>
+            <input class="input" id="product-weight" name="weightKg" type="number" min="0" step="0.1" placeholder="45.9" />
+          </div>
+          <div class="field">
+            <label for="product-warranty">Гарантія, міс.</label>
+            <input class="input" id="product-warranty" name="warrantyMonths" type="number" min="0" step="1" placeholder="24" />
+          </div>
+          <div class="field">
+            <label for="product-rating">Рейтинг (0–5)</label>
+            <input class="input" id="product-rating" name="rating" type="number" min="0" max="5" step="0.1" value="5" />
+          </div>
+          <div class="field field--full">
+            <label for="product-description">Опис</label>
+            <textarea class="textarea" id="product-description" name="description" rows="3" required placeholder="Коротко опишіть переваги та сценарії використання товару."></textarea>
+          </div>
+          <div class="field field--full">
+            <label for="product-features">Переваги <span class="muted">(по одному рядку)</span></label>
+            <textarea class="textarea" id="product-features" name="features" rows="3" placeholder="Ємність 4096 Вт·год&#10;Потужність 3600 Вт&#10;Швидка зарядка 7000 Вт"></textarea>
+          </div>
+          <label class="checkbox-row field--full">
+            <input type="checkbox" id="product-featured" name="featured" />
+            <span>Показувати в блоці «Хіти продажів» на головній</span>
+          </label>
+        </div>
+
+        <div class="cluster" style="justify-content:flex-end">
+          <button class="btn btn--outline" type="button" data-product-dialog-close>Скасувати</button>
+          <button class="btn btn--primary" id="product-submit" type="submit">
+            <Icon name="check" size={18} />
+            <span data-product-submit-label>Зберегти товар</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Confirmation dialog -->
+  <dialog id="confirm-dialog" class="auth-dialog confirm-dialog" aria-labelledby="confirm-title">
+    <div class="auth-dialog__inner">
+      <div class="auth-dialog__head">
+        <div>
+          <span class="eyebrow">Підтвердження</span>
+          <h2 id="confirm-title">Видалити товар?</h2>
+        </div>
+        <button class="auth-dialog__close" type="button" data-confirm-cancel aria-label="Скасувати">
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+      <p class="muted" id="confirm-text"></p>
+      <div class="cluster" style="justify-content:flex-end">
+        <button class="btn btn--outline" type="button" data-confirm-cancel>Скасувати</button>
+        <button class="btn btn--danger" type="button" id="confirm-accept" data-confirm-accept>
+          <Icon name="trash" size={17} />
+          Видалити
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    import "../lib/client/manager-page";
+  </script>
+</BaseLayout>

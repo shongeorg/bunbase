@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow Smart Home Panel 2">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1916"/><stop offset="1" stop-color="#1a2c25"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#b8ff5c" stop-opacity="0.95"/><stop offset="1" stop-color="#b8ff5c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <ellipse cx="400" cy="670" rx="180" ry="24" fill="#000" opacity="0.32"/>
+  <rect x="220" y="130" width="360" height="540" rx="42" fill="url(#metal)" stroke="#4c5b67" stroke-width="4"/>
+  <rect x="252" y="164" width="296" height="472" rx="26" fill="#0b1218"/>
+  <rect x="290" y="210" width="220" height="130" rx="18" fill="#06100c" stroke="#354954" stroke-width="2"/>
+  <path d="M320 300 h50 l24 -58 34 104 22 -46 h40" fill="none" stroke="url(#lime)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="316" cy="414" r="24" fill="#131d25" stroke="#3f4f5b" stroke-width="3"/><circle cx="316" cy="414" r="8" fill="url(#lime)"/>
+  <circle cx="390" cy="414" r="24" fill="#131d25" stroke="#3f4f5b" stroke-width="3"/><circle cx="390" cy="414" r="8" fill="#5ca8ff"/>
+  <circle cx="464" cy="414" r="24" fill="#131d25" stroke="#3f4f5b" stroke-width="3"/><circle cx="464" cy="414" r="8" fill="#ffb84d"/>
+  <rect x="290" y="480" width="220" height="22" rx="11" fill="#18242d"/>
+  <rect x="290" y="480" width="150" height="22" rx="11" fill="url(#lime)"/>
+  <text x="400" y="566" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="24" font-weight="700" fill="#e9f4ee" letter-spacing="1">SMART HOME PANEL 2</text>
+  <rect x="220" y="648" width="360" height="12" rx="6" fill="url(#lime)" opacity="0.85"/>
+  
+</svg>

@@ -1,0 +1,210 @@
+---
+import "../styles/global.css";
+import { STORE } from "../lib/config";
+import Icon from "../components/Icon.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  preloadImage?: string;
+}
+
+const {
+  title = "EcoFlow Store — портативні електростанції та сонячні панелі",
+  description = "Офіційний демо-магазин EcoFlow в Україні: портативні електростанції DELTA та RIVER, сонячні панелі, додаткові батареї й аксесуари. Онлайн-замовлення та підтримка менеджера в реальному часі.",
+  preloadImage,
+} = Astro.props;
+
+const canonicalTitle = title.includes("EcoFlow Store") ? title : `${title} — EcoFlow Store`;
+const currentPath = Astro.url.pathname;
+const isActive = (path: string) =>
+  path === "/" ? currentPath === "/" : currentPath === path || currentPath.startsWith(`${path}/`);
+
+const navItems = [
+  { href: "/", label: "Головна" },
+  { href: "/catalog", label: "Каталог" },
+  { href: "/chat", label: "Підтримка" },
+];
+---
+
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0c1b14" />
+    <title>{canonicalTitle}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Перейти до вмісту</a>
+
+    <header class="site-header">
+      <div class="container header-row">
+        <a class="brand" href="/" aria-label="EcoFlow Store — на головну">
+          <span class="brand-mark"><Icon name="bolt" size={22} strokeWidth={2.2} /></span>
+          <span>
+            EcoFlow Store
+            <small>Power your life</small>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Основна навігація">
+          {
+            navItems.map((item) => (
+              <a href={item.href} aria-current={isActive(item.href) ? "page" : undefined}>
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="header-actions">
+          <button
+            class="header-account"
+            type="button"
+            data-login-button
+            data-auth-open="signin"
+          >
+            <Icon name="user" size={18} />
+            <span>Увійти</span>
+          </button>
+          <a class="header-account" data-account-link href="/account" hidden>
+            <Icon name="user" size={18} />
+            <span data-account-label></span>
+          </a>
+          <a class="icon-btn" href="/cart" aria-label="Кошик">
+            <Icon name="cart" size={20} />
+            <span class="cart-badge" data-cart-count hidden>0</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <a class="brand" href="/" style="margin-block-end: 1rem">
+              <span class="brand-mark"><Icon name="bolt" size={22} strokeWidth={2.2} /></span>
+              <span>
+                EcoFlow Store
+                <small>Power your life</small>
+              </span>
+            </a>
+            <p style="max-inline-size: 38ch; color: #a9bdb0; font-size: 0.9rem">
+              Демо-магазин портативних електростанцій, сонячних панелей і систем резервного
+              живлення. Дані, замовлення та чат працюють через BunBase SDK.
+            </p>
+          </div>
+          <div>
+            <h2>Каталог</h2>
+            <ul role="list">
+              <li><a href="/catalog?category=portable-power-stations">Електростанції</a></li>
+              <li><a href="/catalog?category=solar-panels">Сонячні панелі</a></li>
+              <li><a href="/catalog?category=expansion-batteries">Додаткові батареї</a></li>
+              <li><a href="/catalog?category=home-backup">Резервне живлення</a></li>
+              <li><a href="/catalog?category=accessories">Аксесуари</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Сервіс</h2>
+            <ul role="list">
+              <li><a href="/cart">Кошик</a></li>
+              <li><a href="/checkout">Оформлення замовлення</a></li>
+              <li><a href="/account">Особистий кабінет</a></li>
+              <li><a href="/chat">Чат з менеджером</a></li>
+              <li><a href="/manager">Панель менеджера</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Контакти</h2>
+            <ul role="list">
+              <li><a href={`tel:${STORE.phone.replace(/\s+/g, "")}`}>{STORE.phone}</a></li>
+              <li><a href={`mailto:${STORE.email}`}>{STORE.email}</a></li>
+              <li>{STORE.address}</li>
+              <li>{STORE.hours}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© {new Date().getFullYear()} EcoFlow Store · демо-проєкт на BunBase</span>
+          <span>Безпека: правила колекцій, ролі customer / manager, WebSocket realtime</span>
+        </div>
+      </div>
+    </footer>
+
+    <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-dialog-title">
+      <div class="auth-dialog__inner">
+        <div class="auth-dialog__head">
+          <div>
+            <span class="eyebrow">Особистий кабінет</span>
+            <h2 id="auth-dialog-title">Вхід у EcoFlow Store</h2>
+          </div>
+          <button class="auth-dialog__close" type="button" data-auth-close aria-label="Закрити вікно входу">
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Вхід або реєстрація">
+          <button type="button" role="tab" data-auth-tab="signin" aria-selected="true" aria-controls="auth-signin-form">Вхід</button>
+          <button type="button" role="tab" data-auth-tab="signup" aria-selected="false" aria-controls="auth-signup-form" tabindex="-1">Реєстрація</button>
+        </div>
+
+        <p class="auth-alert" data-auth-alert role="alert" hidden></p>
+
+        <form id="auth-signin-form" class="auth-form" data-auth-panel="signin" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input class="input" id="signin-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="signin-password">Пароль</label>
+            <input class="input" id="signin-password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Мінімум 8 символів" />
+          </div>
+          <button class="btn btn--primary btn--block btn--lg" type="submit">Увійти</button>
+          <p class="muted" style="font-size: 0.8rem">
+            Демо-акаунти для перевірки: <strong>customer@ecoflow.ua</strong> (клієнт) та
+            <strong>manager@ecoflow.ua</strong> (менеджер). Паролі задаються скриптом
+            <code>setup-ecoflow.ts</code>.
+          </p>
+        </form>
+
+        <form id="auth-signup-form" class="auth-form" data-auth-panel="signup" novalidate hidden>
+          <div class="field">
+            <label for="signup-name">Ім'я та прізвище</label>
+            <input class="input" id="signup-name" name="displayName" type="text" autocomplete="name" required placeholder="Ірина Коваленко" />
+          </div>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input class="input" id="signup-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="signup-phone">Телефон <span class="muted">(необов'язково)</span></label>
+            <input class="input" id="signup-phone" name="phone" type="tel" autocomplete="tel" placeholder="+380671234567" />
+          </div>
+          <div class="field">
+            <label for="signup-password">Пароль</label>
+            <input class="input" id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Мінімум 8 символів" />
+            <span class="hint">Реєстрація створює акаунт клієнта. Роль менеджера призначає лише власник проєкту.</span>
+          </div>
+          <button class="btn btn--primary btn--block btn--lg" type="submit">Створити акаунт</button>
+        </form>
+      </div>
+    </dialog>
+
+    <div id="ecoflow-toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+    <script>
+      import "../lib/client/header";
+    </script>
+  </body>
+</html>

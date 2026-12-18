@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow DELTA Pro Smart Extra Battery">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101a17"/><stop offset="1" stop-color="#1d2c25"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#9ff06a" stop-opacity="0.95"/><stop offset="1" stop-color="#9ff06a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <ellipse cx="400" cy="648" rx="190" ry="24" fill="#000" opacity="0.32"/>
+  <rect x="255" y="205" width="290" height="410" rx="42" fill="url(#metal)" stroke="#4d5c68" stroke-width="4"/>
+  <rect x="300" y="176" width="200" height="48" rx="22" fill="none" stroke="#2c3741" stroke-width="16"/>
+  <rect x="286" y="238" width="228" height="340" rx="26" fill="#0c1218" opacity="0.85"/>
+  <rect x="318" y="274" width="164" height="96" rx="16" fill="#07100c" stroke="#33454f" stroke-width="2"/>
+  <path d="M410 292 l-34 44 h24 l-10 34 34 -46 h-24 z" fill="url(#lime)"/>
+  <text x="400" y="420" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="26" font-weight="700" fill="#e9f4ee">DELTA PRO</text>
+  <text x="400" y="456" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="20" fill="#9fb6aa">3600 Wh</text>
+  <rect x="318" y="500" width="164" height="12" rx="6" fill="#26343d"/>
+  <rect x="318" y="500" width="112" height="12" rx="6" fill="url(#lime)"/>
+  <rect x="255" y="586" width="290" height="10" rx="5" fill="url(#lime)" opacity="0.8"/>
+  
+</svg>

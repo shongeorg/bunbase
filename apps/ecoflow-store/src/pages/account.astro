@@ -1,0 +1,120 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout
+  title="Особистий кабінет"
+  description="Історія замовлень EcoFlow, статус доставки в реальному часі та зв'язок із менеджером."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Особистий кабінет</span>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Кабінет клієнта</span>
+        <h1>Мої замовлення</h1>
+        <p>Історія покупок, статус доставки в реальному часі та швидкий зв'язок із менеджером.</p>
+      </div>
+      <a class="btn btn--outline" href="/catalog">
+        <Icon name="cart" size={18} />
+        До каталогу
+      </a>
+    </div>
+
+    <div class="empty-state" id="account-gate" hidden>
+      <span class="empty-state__icon"><Icon name="user" size={28} /></span>
+      <h2>Увійдіть у кабінет</h2>
+      <p>Щоб побачити свої замовлення, статус доставки та чат із менеджером, увійдіть або створіть акаунт клієнта.</p>
+      <div class="cluster" style="justify-content:center">
+        <button class="btn btn--primary btn--lg" type="button" data-auth-open="signin">
+          <Icon name="user" size={19} />
+          Увійти
+        </button>
+        <button class="btn btn--outline btn--lg" type="button" data-auth-open="signup">Зареєструватися</button>
+      </div>
+      <p class="muted" style="font-size: 0.84rem">Демо-клієнт: customer@ecoflow.ua / EcoFlowClient#2026</p>
+    </div>
+
+    <div class="empty-state" id="account-manager" hidden>
+      <span class="empty-state__icon"><Icon name="shield" size={28} /></span>
+      <h2>Це клієнтський кабінет</h2>
+      <p>Ви увійшли як менеджер. Замовлення клієнтів, чати та залишки складу доступні в панелі менеджера.</p>
+      <div class="cluster" style="justify-content:center">
+        <a class="btn btn--primary btn--lg" href="/manager">
+          <Icon name="dashboard" size={19} />
+          Панель менеджера
+        </a>
+        <button class="btn btn--outline btn--lg" type="button" data-signout>
+          <Icon name="logout" size={18} />
+          Вийти
+        </button>
+      </div>
+    </div>
+
+    <div class="loading-block" id="account-loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Завантажуємо кабінет…</p>
+    </div>
+
+    <div id="account-content" hidden>
+      <p class="alert alert--success mb-2" id="account-success" role="status" hidden></p>
+      <p class="alert alert--error mb-2" id="account-error" role="alert" hidden></p>
+
+      <div class="account-layout">
+        <section class="stack" style="--stack-gap: 1rem" aria-labelledby="orders-title">
+          <div class="cluster" style="justify-content:space-between">
+            <h2 id="orders-title" style="font-size: 1.45rem">Замовлення</h2>
+            <span class="presence">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="orders-live-status">Realtime очікує</span>
+            </span>
+          </div>
+
+          <div class="stack" id="account-orders" style="--stack-gap: 1rem"></div>
+
+          <div class="empty-state" id="account-orders-empty" hidden>
+            <span class="empty-state__icon"><Icon name="package" size={28} /></span>
+            <h2>Замовлень поки немає</h2>
+            <p>Оберіть електростанцію, сонячну панель або аксесуар у каталозі — і оформіть перше замовлення.</p>
+            <a class="btn btn--primary btn--lg" href="/catalog">
+              <Icon name="cart" size={19} />
+              Перейти до каталогу
+            </a>
+          </div>
+        </section>
+
+        <aside class="stack" style="--stack-gap: 1rem">
+          <section class="panel panel--padded" aria-labelledby="profile-title">
+            <div class="panel-title">
+              <h2 id="profile-title" style="font-size: 1.3rem">Профіль</h2>
+            </div>
+            <div id="account-profile"></div>
+          </section>
+
+          <section class="panel panel--padded" aria-labelledby="help-title">
+            <div class="panel-title">
+              <h2 id="help-title" style="font-size: 1.3rem">Потрібна допомога?</h2>
+            </div>
+            <p class="muted" style="font-size: 0.9rem; margin-block-end: 1rem">
+              Менеджер допоможе з вибором комплекту, оплатою чи доставкою. Повідомлення в чаті
+              з'являються миттєво.
+            </p>
+            <a class="btn btn--primary btn--block" href="/chat">
+              <Icon name="chat" size={18} />
+              Відкрити чат
+            </a>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import "../lib/client/account-page";
+  </script>
+</BaseLayout>

@@ -1,0 +1,257 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { assetUrl } from "../lib/config";
+import { formatUAH } from "../lib/format";
+import { getBanner, getCategories, getProducts } from "../lib/server/bunbase";
+
+const [products, categories, banner] = await Promise.all([
+  getProducts(),
+  getCategories(),
+  getBanner(),
+]);
+
+const featured = products.filter((product) => product.featured).slice(0, 5);
+const heroProduct =
+  products.find((product) => product.id === "delta-pro-3") ?? featured[0] ?? products[0];
+const heroImage = assetUrl(heroProduct?.image);
+const bannerActive = Boolean(banner && banner.active !== false && (banner.title || banner.subtitle));
+const categoryCounts = new Map<string, number>();
+for (const product of products) {
+  categoryCounts.set(product.categoryId, (categoryCounts.get(product.categoryId) ?? 0) + 1);
+}
+const totalStock = products.reduce((sum, product) => sum + (Number(product.stock) || 0), 0);
+const cheapest = products.length ? Math.min(...products.map((product) => product.price)) : 0;
+---
+
+<BaseLayout preloadImage={heroImage}>
+  <div class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <span class="eyebrow eyebrow--light">
+          <Icon name="sparkles" size={15} />
+          Офіційний демо-магазин EcoFlow в Україні
+        </span>
+        <h1 id="hero-title">
+          Світло, тепло й зв'язок — <em>завжди з вами</em>
+        </h1>
+        <p class="hero__lead">
+          Портативні електростанції DELTA та RIVER, сонячні панелі й системи резервного
+          живлення для дому, роботи та подорожей. Оформлюйте замовлення онлайн і слідкуйте за
+          статусом у реальному часі.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" href="/catalog">
+            <Icon name="cart" size={19} />
+            Обрати станцію
+          </a>
+          <a class="btn btn--ghost btn--lg" href="/chat">
+            <Icon name="chat" size={19} />
+            Запитати менеджера
+          </a>
+        </div>
+        <ul class="hero__trust" role="list">
+          <li><Icon name="shield" size={17} /> Гарантія до 24 місяців</li>
+          <li><Icon name="truck" size={17} /> Доставка 1–2 дні</li>
+          <li><Icon name="card" size={17} /> Оплата частинами</li>
+          <li><Icon name="chat" size={17} /> Живий чат із менеджером</li>
+        </ul>
+      </div>
+
+      <div class="hero-stage">
+        {heroProduct && (
+          <img
+            class="hero-stage__image"
+            src={heroImage}
+            alt={heroProduct.name}
+            width="800"
+            height="800"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+          />
+        )}
+        {heroProduct && (
+          <div class="hero-float hero-float--top">
+            <span class="hero-float__icon"><Icon name="battery" size={19} /></span>
+            <span>
+              <strong>{heroProduct.name.replace("EcoFlow ", "")}</strong>
+              <span>{formatUAH(heroProduct.price)}</span>
+            </span>
+          </div>
+        )}
+        {heroProduct && (
+          <div class="hero-float hero-float--bottom">
+            <span class="hero-float__icon"><Icon name="stock" size={19} /></span>
+            <span>
+              <strong>
+                <span
+                  data-live-stock
+                  data-stock-format="line"
+                  data-product-id={heroProduct.id}
+                ><span data-stock-text>В наявності: {heroProduct.stock} шт.</span></span>
+              </strong>
+              <span>живий склад через WebSocket</span>
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <aside class="promo-strip" data-banner-strip hidden={!bannerActive} aria-label="Акційна пропозиція">
+      <span>
+        <strong data-banner-title>{banner?.title ?? "Готуйся до зими з EcoFlow"}</strong>
+        <span data-banner-subtitle> · {banner?.subtitle ?? "Резервне живлення для дому та подорожей"}</span>
+      </span>
+      <span class="promo-strip__meta">
+        <span class="badge badge--dark" data-banner-discount hidden={!banner?.discountText}>
+          {banner?.discountText ?? "до -15%"}
+        </span>
+        <a class="section-link" href="/catalog">
+          Дивитись пропозиції <Icon name="arrow-right" size={17} />
+        </a>
+      </span>
+    </aside>
+  </div>
+
+  <section class="section section--tight" aria-label="Переваги магазину">
+    <div class="container">
+      <div class="benefits">
+        <article class="benefit">
+          <span class="benefit__icon"><Icon name="shield" size={21} /></span>
+          <div>
+            <h3>Офіційна гарантія</h3>
+            <p>Сертифікована техніка EcoFlow із гарантією від 6 до 24 місяців залежно від товару.</p>
+          </div>
+        </article>
+        <article class="benefit">
+          <span class="benefit__icon"><Icon name="truck" size={21} /></span>
+          <div>
+            <h3>Швидка доставка</h3>
+            <p>Нова пошта по всій Україні, кур'єр у Києві або самовивіз із шоуруму на Хрещатику.</p>
+          </div>
+        </article>
+        <article class="benefit">
+          <span class="benefit__icon"><Icon name="chat" size={21} /></span>
+          <div>
+            <h3>Підтримка в реальному часі</h3>
+            <p>Менеджер допоможе підібрати комплект і відповість у чаті — повідомлення приходять миттєво.</p>
+          </div>
+        </article>
+        <article class="benefit">
+          <span class="benefit__icon"><Icon name="card" size={21} /></span>
+          <div>
+            <h3>Зручна оплата</h3>
+            <p>Карткою онлайн, післяплатою при отриманні або частинами. Промокоди діють на кошик.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="categories-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Категорії</span>
+          <h2 id="categories-title">Знайдіть рішення для своїх задач</h2>
+          <p>Від компактних станцій для кемпінгу до резервного живлення цілого будинку.</p>
+        </div>
+        <a class="section-link" href="/catalog">
+          Усі товари <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+
+      <div class="category-grid">
+        {
+          categories.map((category) => (
+            <a class="category-card" href={`/catalog?category=${category.id}`}>
+              <span class="category-card__icon">
+                <Icon name={category.icon || "box"} size={23} />
+              </span>
+              <strong>{category.name}</strong>
+              <span>{category.description}</span>
+              <span class="category-card__count">
+                {categoryCounts.get(category.id) ?? 0} товарів
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="featured-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Хіти продажів</span>
+          <h2 id="featured-title">Популярні моделі EcoFlow</h2>
+          <p>
+            {featured.length} перевірених рішень із реальними відгуками покупців. На складі зараз{" "}
+            {totalStock} одиниць товару, ціни — від {formatUAH(cheapest)}.
+          </p>
+        </div>
+        <a class="section-link" href="/catalog">
+          Перейти в каталог <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+
+      <div class="product-grid">
+        {featured.map((product) => <ProductCard product={product} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="how-title">
+    <div class="container">
+      <div class="support-banner">
+        <div>
+          <span class="eyebrow eyebrow--light">Жива підтримка</span>
+          <h2 id="how-title">Не знаєте, яка станція підійде саме вам?</h2>
+          <p>
+            Напишіть у чат: розкажіть, що потрібно живити під час відключень, і менеджер
+            запропонує комплект, перевірить наявність на складі та оформить доставку.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="/chat">
+              <Icon name="chat" size={19} />
+              Відкрити чат
+            </a>
+            <a class="btn btn--ghost btn--lg" href="/catalog">
+              Подивитись каталог
+            </a>
+          </div>
+        </div>
+        <div class="support-steps">
+          <div class="support-step">
+            <span class="support-step__num">1</span>
+            <div>
+              <strong>Оберіть товар</strong>
+              <span>Фільтруйте каталог за категорією, ціною та характеристиками.</span>
+            </div>
+          </div>
+          <div class="support-step">
+            <span class="support-step__num">2</span>
+            <div>
+              <strong>Оформіть замовлення</strong>
+              <span>Додайте в кошик, застосуйте промокод і вкажіть доставку.</span>
+            </div>
+          </div>
+          <div class="support-step">
+            <span class="support-step__num">3</span>
+            <div>
+              <strong>Слідкуйте онлайн</strong>
+              <span>Статус замовлення та відповіді менеджера оновлюються в реальному часі.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import "../lib/client/home";
+  </script>
+</BaseLayout>

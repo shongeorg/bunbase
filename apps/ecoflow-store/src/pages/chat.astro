@@ -1,0 +1,114 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout
+  title="Чат з менеджером"
+  description="Запитайте менеджера EcoFlow Store про вибір станції, наявність, доставку чи оплату. Повідомлення надходять у реальному часі."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Підтримка</span>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Підтримка покупців</span>
+        <h1>Чат з менеджером</h1>
+        <p>Запитайте про сумісність обладнання, наявність на складі, доставку чи оплату — відповідь прийде в реальному часі.</p>
+      </div>
+    </div>
+
+    <div class="empty-state" id="chat-gate" hidden>
+      <span class="empty-state__icon"><Icon name="chat" size={28} /></span>
+      <h2>Увійдіть, щоб відкрити чат</h2>
+      <p>Чат прив'язаний до вашого акаунта клієнта: історія листування зберігається, а менеджер бачить ваше замовлення та профіль.</p>
+      <div class="cluster" style="justify-content:center">
+        <button class="btn btn--primary btn--lg" type="button" data-auth-open="signin">
+          <Icon name="user" size={19} />
+          Увійти
+        </button>
+        <button class="btn btn--outline btn--lg" type="button" data-auth-open="signup">Зареєструватися</button>
+      </div>
+      <p class="muted" style="font-size: 0.84rem">Демо-клієнт: customer@ecoflow.ua / EcoFlowClient#2026</p>
+    </div>
+
+    <div class="empty-state" id="chat-manager" hidden>
+      <span class="empty-state__icon"><Icon name="shield" size={28} /></span>
+      <h2>Чати клієнтів — у панелі менеджера</h2>
+      <p>Ви увійшли як менеджер. Відкрийте розділ «Чати» в панелі менеджера, щоб відповідати клієнтам у реальному часі.</p>
+      <div class="cluster" style="justify-content:center">
+        <a class="btn btn--primary btn--lg" href="/manager#chats">
+          <Icon name="chat" size={19} />
+          До чатів
+        </a>
+        <button class="btn btn--outline btn--lg" type="button" data-signout>
+          <Icon name="logout" size={18} />
+          Вийти
+        </button>
+      </div>
+    </div>
+
+    <div class="loading-block" id="chat-loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Відкриваємо чат…</p>
+    </div>
+
+    <div id="chat-app" hidden>
+      <div class="chat-page" style="max-inline-size: 900px; margin-inline: auto">
+        <section class="panel chat-card" aria-labelledby="chat-title">
+          <header class="chat-head">
+            <div class="chat-head__who">
+              <span class="avatar" aria-hidden="true"><Icon name="chat" size={20} /></span>
+              <div>
+                <strong id="chat-title" style="display:block">EcoFlow Підтримка</strong>
+                <span class="presence">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="chat-connection-status">Підключення…</span>
+                </span>
+              </div>
+            </div>
+            <span class="badge badge--neutral">Щодня 09:00–20:00</span>
+          </header>
+
+          <div
+            class="chat-messages"
+            id="chat-messages"
+            role="log"
+            aria-live="polite"
+            aria-label="Повідомлення чату"
+          ></div>
+
+          <form class="chat-composer" id="chat-form" novalidate>
+            <label class="visually-hidden" for="chat-input">Повідомлення менеджеру</label>
+            <textarea
+              id="chat-input"
+              name="message"
+              rows="1"
+              maxlength="2000"
+              placeholder="Напишіть повідомлення…"
+              autocomplete="off"
+              required
+            ></textarea>
+            <button class="btn btn--primary" id="chat-send" type="submit">
+              <Icon name="send" size={18} />
+              <span data-send-label>Надіслати</span>
+            </button>
+          </form>
+        </section>
+
+        <p class="muted" style="font-size: 0.82rem">
+          Повідомлення зберігаються в колекції <code>messages</code> і доставляються миттєво через
+          WebSocket (outbox → Kafka → Redis Pub/Sub → WS). Enter — надіслати, Shift+Enter — новий рядок.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import "../lib/client/chat-page";
+  </script>
+</BaseLayout>

@@ -1,0 +1,24 @@
+{
+  "name": "@bunbase/ecoflow-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4321",
+    "build": "astro build",
+    "preview": "astro preview --port 4321",
+    "check": "astro check",
+    "test": "bun test test",
+    "setup": "bun scripts/setup-ecoflow.ts"
+  },
+  "dependencies": {
+    "@astrojs/node": "latest",
+    "@bunbase/sdk": "workspace:*",
+    "astro": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "latest",
+    "@playwright/test": "^1.53.0",
+    "typescript": "^5.9.0"
+  }
+}

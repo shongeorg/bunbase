@@ -1,0 +1,282 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import Stars from "../../components/Stars.astro";
+import { assetUrl, STORE } from "../../lib/config";
+import { formatDateOnly, formatUAH } from "../../lib/format";
+import { getCategories, getProducts, getReviews } from "../../lib/server/bunbase";
+
+const slug = Astro.params.slug ?? "";
+const allProducts = await getProducts();
+const product = allProducts.find((item) => item.slug === slug) ?? null;
+if (!product) {
+  return Astro.rewrite("/404");
+}
+
+const categories = await getCategories();
+const reviews = await getReviews(product.id);
+const category = categories.find((item) => item.id === product.categoryId);
+const related = allProducts
+  .filter((item) => item.categoryId === product.categoryId && item.id !== product.id)
+  .slice(0, 4);
+const image = assetUrl(product.image);
+const stock = Number(product.stock) || 0;
+const stockText =
+  stock <= 0
+    ? "Немає в наявності"
+    : stock <= 5
+      ? `Залишилось лише ${stock} шт.`
+      : `В наявності: ${stock} шт.`;
+const stockClass = stock <= 0 ? " is-out" : stock <= 5 ? " is-low" : "";
+const discount =
+  product.oldPrice && product.oldPrice > product.price
+    ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
+    : 0;
+
+const specs: { label: string; value: string }[] = [];
+if (product.capacityWh) specs.push({ label: "Ємність", value: `${product.capacityWh} Вт·год` });
+if (product.outputW) specs.push({ label: "Потужність", value: `${product.outputW} Вт` });
+if (product.solarInputW) specs.push({ label: "Сонячний вхід", value: `${product.solarInputW} Вт` });
+if (product.weightKg) specs.push({ label: "Вага", value: `${product.weightKg} кг` });
+if (product.warrantyMonths) specs.push({ label: "Гарантія", value: `${product.warrantyMonths} міс.` });
+specs.push({ label: "Артикул", value: product.sku });
+if (category) specs.push({ label: "Категорія", value: category.name });
+
+const productDataAttrs = {
+  "data-product-id": product.id,
+  "data-slug": product.slug,
+  "data-sku": product.sku,
+  "data-name": product.name,
+  "data-price": String(product.price),
+  "data-image": product.image,
+  "data-stock": String(stock),
+};
+---
+
+<BaseLayout
+  title={product.name}
+  description={product.description}
+  preloadImage={image}
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <a href="/catalog">Каталог</a>
+      <span aria-hidden="true">/</span>
+      {
+        category && (
+          <>
+            <a href={`/catalog?category=${category.id}`}>{category.name}</a>
+            <span aria-hidden="true">/</span>
+          </>
+        )
+      }
+      <span aria-current="page">{product.name}</span>
+    </nav>
+
+    <section class="product-hero" aria-labelledby="product-title">
+      <div class="product-stage">
+        <img
+          src={image}
+          alt={product.name}
+          width="800"
+          height="800"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <span class="product-stage__badges">
+          {product.badge && <span class="badge badge--lime">{product.badge}</span>}
+          {discount > 0 && <span class="badge badge--dark">-{discount}%</span>}
+        </span>
+        <span class="product-stage__live">
+          <span class="live-dot" aria-hidden="true"></span>
+          Наявність оновлюється наживо
+        </span>
+      </div>
+
+      <div class="product-info">
+        <span class="eyebrow">
+          <Icon name={category?.icon || "box"} size={15} />
+          {product.category}
+        </span>
+        <h1 id="product-title">{product.name}</h1>
+        <div class="product-info__rating">
+          <Stars rating={product.rating} size={17} />
+          <span>{Number(product.rating).toFixed(1)} / 5</span>
+          <span aria-hidden="true">·</span>
+          <span>{product.reviewsCount} відгуків</span>
+          <span aria-hidden="true">·</span>
+          <span>Артикул: {product.sku}</span>
+        </div>
+
+        <div class="product-price-box">
+          <span class="price price--sale">{formatUAH(product.price)}</span>
+          {product.oldPrice && product.oldPrice > product.price && (
+            <span class="price price--old">{formatUAH(product.oldPrice)}</span>
+          )}
+          {discount > 0 && <span class="badge badge--lime">Економія {discount}%</span>}
+        </div>
+
+        <p
+          class={`product-stock-line${stockClass}`}
+          data-live-stock
+          data-stock-format="line"
+          data-product-id={product.id}
+        >
+          <span class="live-dot" aria-hidden="true"></span>
+          <span data-stock-text>{stockText}</span>
+        </p>
+
+        <p class="product-description">{product.description}</p>
+
+        {
+          Array.isArray(product.features) && product.features.length > 0 && (
+            <ul class="feature-list" role="list">
+              {product.features.map((feature) => (
+                <li>
+                  <Icon name="check" size={17} strokeWidth={2.2} />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+
+        <div class="purchase-row">
+          <div class="qty-stepper" role="group" aria-label="Кількість товару">
+            <button type="button" data-qty-dec aria-label="Зменшити кількість">−</button>
+            <label class="visually-hidden" for="product-qty">Кількість</label>
+            <input
+              id="product-qty"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max={Math.max(1, stock)}
+              value="1"
+              readonly
+            />
+            <button type="button" data-qty-inc aria-label="Збільшити кількість">+</button>
+          </div>
+          <button
+            class="btn btn--primary btn--lg"
+            type="button"
+            data-add-to-cart
+            data-use-qty
+            data-label="Додати в кошик"
+            {...productDataAttrs}
+            disabled={stock <= 0}
+          >
+            <Icon name="cart" size={19} />
+            <span data-add-label>{stock <= 0 ? "Немає в наявності" : "Додати в кошик"}</span>
+          </button>
+          <button
+            class="btn btn--dark btn--lg"
+            type="button"
+            data-buy-now
+            {...productDataAttrs}
+            disabled={stock <= 0}
+          >
+            Купити зараз
+            <Icon name="arrow-right" size={18} />
+          </button>
+        </div>
+
+        <div class="source-note mt-3">
+          <Icon name="truck" size={18} />
+          <span>
+            Доставка Новою поштою 1–2 робочі дні, кур'єром по Києву або самовивіз із шоуруму:{" "}
+            {STORE.address}. Оплата карткою, частинами або післяплатою.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="info-grid">
+      <section class="panel panel--padded" aria-labelledby="specs-title">
+        <div class="panel-title">
+          <h2 id="specs-title" style="font-size: 1.35rem">Характеристики</h2>
+          <span class="badge badge--neutral">{product.sku}</span>
+        </div>
+        <dl class="spec-grid">
+          {
+            specs.map((spec) => (
+              <div class="spec-item">
+                <dt>{spec.label}</dt>
+                <dd>{spec.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <div class="source-note mt-3">
+          <Icon name="info" size={18} />
+          <span>
+            Характеристики збігаються з карткою товару в базі BunBase. Наявність на складі
+            оновлюється менеджером і транслюється через WebSocket.
+          </span>
+        </div>
+      </section>
+
+      <section class="panel panel--padded" aria-labelledby="reviews-title">
+        <div class="panel-title">
+          <h2 id="reviews-title" style="font-size: 1.35rem">Відгуки покупців</h2>
+          <Stars rating={product.rating} />
+        </div>
+        {
+          reviews.length > 0 ? (
+            <div class="review-list">
+              {reviews.map((review) => (
+                <article class="review">
+                  <div class="review__head">
+                    <span class="review__author">{review.author}</span>
+                    <span class="muted" style="font-size: 0.78rem">
+                      {formatDateOnly(review.createdAt)}
+                    </span>
+                  </div>
+                  <Stars rating={review.rating} size={14} />
+                  <h3 class="mt-1">{review.title}</h3>
+                  <p>{review.text}</p>
+                  {review.verified && (
+                    <p class="mt-1" style="color: var(--green); font-weight: 650">
+                      <Icon name="check" size={14} /> Підтверджена покупка
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div class="empty-state" style="padding: 1.5rem 1rem">
+              <p>Ще немає відгуків на цей товар. Будьте першим, хто поділиться враженнями!</p>
+              <a class="btn btn--outline btn--sm" href="/chat">Запитати менеджера</a>
+            </div>
+          )
+        }
+      </section>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="section" aria-labelledby="related-title">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Схожі товари</span>
+              <h2 id="related-title">Ще з категорії «{category?.name ?? product.category}»</h2>
+            </div>
+            <a class="section-link" href={`/catalog?category=${product.categoryId}`}>
+              Уся категорія <Icon name="arrow-right" size={17} />
+            </a>
+          </div>
+          <div class="product-grid">
+            {related.map((item) => <ProductCard product={item} />)}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <script>
+    import "../../lib/client/product";
+  </script>
+</BaseLayout>

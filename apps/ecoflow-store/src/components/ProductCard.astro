@@ -1,0 +1,100 @@
+---
+import { assetUrl } from "../lib/config";
+import { formatUAH } from "../lib/format";
+import type { Product } from "../lib/types";
+import Icon from "./Icon.astro";
+import Stars from "./Stars.astro";
+
+interface Props {
+  product: Product;
+  eager?: boolean;
+}
+
+const { product, eager = false } = Astro.props;
+const discount =
+  product.oldPrice && product.oldPrice > product.price
+    ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
+    : 0;
+const stock = Number(product.stock) || 0;
+const stockText = stock <= 0 ? "Немає в наявності" : stock <= 5 ? `Залишилось ${stock} шт.` : `${stock} шт. в наявності`;
+const stockClass = stock <= 0 ? " is-out" : stock <= 5 ? " is-low" : "";
+const specs: string[] = [];
+if (product.capacityWh) specs.push(`${product.capacityWh} Вт·год`);
+if (product.outputW) specs.push(`${product.outputW} Вт`);
+if (product.solarInputW) specs.push(`Сонце ${product.solarInputW} Вт`);
+---
+
+<article
+  class="product-card"
+  data-product-card
+  data-catalog-item
+  data-name={product.name.toLowerCase()}
+  data-sku={(product.sku ?? "").toLowerCase()}
+  data-category={product.categoryId}
+  data-price={product.price}
+  data-rating={product.rating}
+  data-featured={product.featured ? "1" : "0"}
+  data-created={product.createdAt}
+>
+  <a class="product-card__media" href={`/product/${product.slug}`} aria-label={product.name}>
+    <img
+      src={assetUrl(product.image)}
+      alt={product.name}
+      width="800"
+      height="800"
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={eager ? "high" : "auto"}
+    />
+    <span class="product-card__badges">
+      {product.badge && <span class="badge badge--lime">{product.badge}</span>}
+      {discount > 0 && <span class="badge badge--dark">-{discount}%</span>}
+    </span>
+    <span
+      class={`product-card__stock${stockClass}`}
+      data-live-stock
+      data-stock-format="short"
+      data-product-id={product.id}
+    >{stockText}</span>
+  </a>
+  <div class="product-card__body">
+    <div class="product-card__meta">
+      <span>{product.category}</span>
+      <Stars rating={product.rating} />
+    </div>
+    <h3 class="product-card__title">
+      <a href={`/product/${product.slug}`}>{product.name}</a>
+    </h3>
+    {specs.length > 0 && (
+      <p class="product-card__specs">
+        {specs.slice(0, 2).map((spec) => <span class="spec-pill">{spec}</span>)}
+      </p>
+    )}
+    <div class="product-card__footer">
+      <div class="product-card__price-row">
+        <span class="price price--sale product-card__price">{formatUAH(product.price)}</span>
+        {product.oldPrice && product.oldPrice > product.price && (
+          <span class="price price--old">{formatUAH(product.oldPrice)}</span>
+        )}
+      </div>
+      <button
+        class="btn btn--primary btn--sm btn--block"
+        type="button"
+        data-add-to-cart
+        data-product-id={product.id}
+        data-slug={product.slug}
+        data-sku={product.sku}
+        data-name={product.name}
+        data-price={product.price}
+        data-image={product.image}
+        data-stock={stock}
+        data-label="В кошик"
+        disabled={stock <= 0}
+        aria-label={`Додати ${product.name} в кошик`}
+      >
+        <Icon name="cart" size={17} />
+        <span data-add-label>{stock <= 0 ? "Немає в наявності" : "В кошик"}</span>
+      </button>
+    </div>
+  </div>
+</article>

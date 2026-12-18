@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow RIVER 2">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a17"/><stop offset="1" stop-color="#1b2b24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#9cf0ff" stop-opacity="0.95"/><stop offset="1" stop-color="#9cf0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <ellipse cx="400" cy="557" rx="171.6" ry="26" fill="#000" opacity="0.32"/>
+  <rect x="285" y="211" width="230" height="54" rx="27" fill="none" stroke="url(#metal)" stroke-width="16"/>
+  <rect x="235" y="245" width="330" height="270" rx="36" fill="url(#metal)" stroke="#4a5864" stroke-width="4"/>
+  <rect x="257" y="267" width="286" height="226" rx="24" fill="#10171d" opacity="0.75"/>
+  <rect x="301" y="288.2" width="138.6" height="54" rx="14" fill="#07100c" stroke="#34434f" stroke-width="2"/>
+  <rect x="310.9" y="299" width="66" height="10" rx="5" fill="url(#lime)"/>
+  <rect x="310.9" y="321" width="39.6" height="8" rx="4" fill="#3c7c5c"/>
+  <circle cx="479.2" cy="315.2" r="20" fill="none" stroke="#485865" stroke-width="5"/>
+  <circle cx="479.2" cy="315.2" r="10" fill="url(#lime)"/>
+  <rect x="269" y="374.6" width="262" height="40.5" rx="14" fill="#0a1116" stroke="#2e3a44" stroke-width="2"/>
+  <text x="400" y="400.25" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="700" fill="#e9f4ee" letter-spacing="1">RIVER 2</text>
+  <rect x="269.8" y="434" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="277.8" y="443" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="382" y="434" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="390" y="443" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="494.20000000000005" y="434" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="502.20000000000005" y="443" width="20" height="8" rx="4" fill="#2b3944"/>
+  <rect x="235" y="503" width="330" height="12" rx="6" fill="url(#lime)" opacity="0.85"/>
+  
+</svg>

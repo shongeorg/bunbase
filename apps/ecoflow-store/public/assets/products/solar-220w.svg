@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow Solar Panel 220W Bifacial">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1624"/><stop offset="1" stop-color="#152a3b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#58b7ff" stop-opacity="0.95"/><stop offset="1" stop-color="#58b7ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <circle cx="652" cy="150" r="58" fill="#ffd66b" opacity="0.9"/>
+  <circle cx="652" cy="150" r="88" fill="none" stroke="#ffd66b" stroke-width="6" opacity="0.3" stroke-dasharray="14 18"/>
+  <g transform="rotate(-8 400 410)">
+    <ellipse cx="400" cy="640" rx="260" ry="28" fill="#000" opacity="0.32"/>
+    <rect x="110" y="190" width="580" height="400" rx="26" fill="url(#panel)" stroke="#5f7fa6" stroke-width="10"/>
+    <rect x="132" y="212" width="536" height="356" rx="14" fill="#081a30"/>
+    <rect x="138" y="218" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/><rect x="272" y="218" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.7999999999999999"/><rect x="406" y="218" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.88"/><rect x="540" y="218" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/><rect x="138" y="307" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.7999999999999999"/><rect x="272" y="307" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.88"/><rect x="406" y="307" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/><rect x="540" y="307" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.7999999999999999"/><rect x="138" y="396" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.88"/><rect x="272" y="396" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/><rect x="406" y="396" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.7999999999999999"/><rect x="540" y="396" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.88"/><rect x="138" y="485" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/><rect x="272" y="485" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.7999999999999999"/><rect x="406" y="485" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.88"/><rect x="540" y="485" width="126" height="81" rx="5" fill="#12406f" stroke="#2d6bad" stroke-width="2" opacity="0.72"/>
+    <rect x="110" y="190" width="580" height="400" rx="26" fill="none" stroke="url(#lime)" stroke-width="5" opacity="0.55"/>
+    <rect x="330" y="590" width="140" height="18" rx="9" fill="#1a242c" transform="rotate(0 400 600)"/>
+  </g>
+  <rect x="250" y="690" width="300" height="44" rx="22" fill="#0b131a" stroke="#34434f" stroke-width="2"/>
+  <text x="400" y="719" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="22" font-weight="700" fill="#dcebfa" letter-spacing="1">SOLAR 220W BIFACIAL</text>
+  
+</svg>

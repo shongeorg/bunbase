@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout title="Сторінку не знайдено" description="Такої сторінки немає в EcoFlow Store.">
+  <div class="container page-shell">
+    <div class="empty-state" style="margin-block-start: 2rem">
+      <span class="empty-state__icon"><Icon name="search" size={28} /></span>
+      <h1 style="font-size: clamp(1.8rem, 4vw, 2.8rem)">404 — сторінку не знайдено</h1>
+      <p>Можливо, товар уже зник із каталогу або посилання застаріле. Спробуйте перейти до каталогу.</p>
+      <a class="btn btn--primary btn--lg" href="/catalog">
+        <Icon name="cart" size={19} />
+        До каталогу
+      </a>
+    </div>
+  </div>
+</BaseLayout>

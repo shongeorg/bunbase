@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow DELTA Pro 3">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a17"/><stop offset="1" stop-color="#1b2b24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#c8ff3d" stop-opacity="0.95"/><stop offset="1" stop-color="#c8ff3d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <ellipse cx="400" cy="602" rx="260" ry="26" fill="#000" opacity="0.32"/>
+  <rect x="200" y="166" width="400" height="54" rx="27" fill="none" stroke="url(#metal)" stroke-width="16"/>
+  <rect x="150" y="200" width="500" height="360" rx="36" fill="url(#metal)" stroke="#4a5864" stroke-width="4"/>
+  <rect x="172" y="222" width="456" height="316" rx="24" fill="#10171d" opacity="0.75"/>
+  <rect x="250" y="257.6" width="210" height="72" rx="14" fill="#07100c" stroke="#34434f" stroke-width="2"/>
+  <rect x="265" y="272" width="100" height="10" rx="5" fill="url(#lime)"/>
+  <rect x="265" y="294" width="60" height="8" rx="4" fill="#3c7c5c"/>
+  <circle cx="520" cy="293.6" r="20" fill="none" stroke="#485865" stroke-width="5"/>
+  <circle cx="520" cy="293.6" r="10" fill="url(#lime)"/>
+  <rect x="184" y="372.79999999999995" width="432" height="54" rx="14" fill="#0a1116" stroke="#2e3a44" stroke-width="2"/>
+  <text x="400" y="407" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="19.8" font-weight="700" fill="#e9f4ee" letter-spacing="1">DELTA PRO 3</text>
+  <rect x="212" y="452" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="220" y="461" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="297" y="452" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="305" y="461" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="382" y="452" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="390" y="461" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="467" y="452" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="475" y="461" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="552" y="452" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="560" y="461" width="20" height="8" rx="4" fill="#2b3944"/>
+  <rect x="150" y="548" width="500" height="12" rx="6" fill="url(#lime)" opacity="0.85"/>
+  
+</svg>

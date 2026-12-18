@@ -1,0 +1,216 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout
+  title="Оформлення замовлення"
+  description="Оформіть замовлення EcoFlow: контактні дані, доставка Новою поштою, кур'єром чи самовивіз, зручна оплата."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <a href="/cart">Кошик</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Оформлення</span>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Крок 2 із 3</span>
+        <h1>Оформлення замовлення</h1>
+        <p>Заповніть контактні дані та оберіть спосіб доставки й оплати. Ми підтвердимо замовлення в чаті або за телефоном.</p>
+      </div>
+    </div>
+
+    <div class="empty-state" id="checkout-gate" hidden>
+      <span class="empty-state__icon"><Icon name="user" size={28} /></span>
+      <h2>Увійдіть, щоб оформити замовлення</h2>
+      <p>Замовлення прив'язуються до вашого акаунта клієнта: так ви бачите історію, статус у реальному часі та листування з менеджером.</p>
+      <div class="cluster" style="justify-content:center">
+        <button class="btn btn--primary btn--lg" type="button" data-auth-open="signin">
+          <Icon name="user" size={19} />
+          Увійти
+        </button>
+        <button class="btn btn--outline btn--lg" type="button" data-auth-open="signup">Зареєструватися</button>
+      </div>
+      <p class="muted" style="font-size: 0.84rem">Демо-клієнт: customer@ecoflow.ua / EcoFlowClient#2026</p>
+    </div>
+
+    <div class="empty-state" id="checkout-manager" hidden>
+      <span class="empty-state__icon"><Icon name="shield" size={28} /></span>
+      <h2>Ви увійшли як менеджер</h2>
+      <p>Оформлення замовлень доступне клієнтським акаунтам. Перейдіть у панель менеджера, щоб обробляти замовлення та відповідати в чаті.</p>
+      <a class="btn btn--primary btn--lg" href="/manager">
+        <Icon name="dashboard" size={19} />
+        Панель менеджера
+      </a>
+    </div>
+
+    <div class="loading-block" id="checkout-loading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Готуємо оформлення…</p>
+    </div>
+
+    <div class="empty-state" id="checkout-empty" hidden>
+      <span class="empty-state__icon"><Icon name="cart" size={28} /></span>
+      <h2>Кошик порожній</h2>
+      <p>Щоб оформити замовлення, спочатку додайте товари EcoFlow в кошик.</p>
+      <a class="btn btn--primary btn--lg" href="/catalog">
+        <Icon name="cart" size={19} />
+        До каталогу
+      </a>
+    </div>
+
+    <div class="checkout-layout" id="checkout-content" hidden>
+      <form id="checkout-form" class="stack" style="--stack-gap: 1.25rem" novalidate>
+        <section class="panel panel--padded" aria-labelledby="recipient-title">
+          <div class="panel-title">
+            <h2 id="recipient-title" style="font-size: 1.3rem">Отримувач</h2>
+            <span class="badge badge--neutral">Крок 1</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="checkout-name">Ім'я та прізвище</label>
+              <input class="input" id="checkout-name" name="customerName" type="text" autocomplete="name" required placeholder="Ірина Коваленко" />
+            </div>
+            <div class="field">
+              <label for="checkout-phone">Телефон</label>
+              <input class="input" id="checkout-phone" name="customerPhone" type="tel" autocomplete="tel" required placeholder="+380671234567" inputmode="tel" />
+            </div>
+            <div class="field">
+              <label for="checkout-email">Email</label>
+              <input class="input" id="checkout-email" name="customerEmail" type="email" autocomplete="email" readonly />
+              <span class="hint">Email прив'язаний до акаунта клієнта.</span>
+            </div>
+            <div class="field">
+              <label for="checkout-city">Місто</label>
+              <input class="input" id="checkout-city" name="city" type="text" autocomplete="address-level2" required placeholder="Київ" />
+            </div>
+            <div class="field field--full">
+              <label for="checkout-address">Адреса доставки</label>
+              <input class="input" id="checkout-address" name="address" type="text" autocomplete="street-address" required placeholder="Відділення Нової пошти №12 або вулиця, будинок, квартира" />
+              <span class="hint">Для самовивозу вкажіть «Самовивіз» — шоурум на вул. Хрещатик, 22 у Києві.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel--padded" aria-labelledby="delivery-title">
+          <div class="panel-title">
+            <h2 id="delivery-title" style="font-size: 1.3rem">Доставка</h2>
+            <span class="badge badge--neutral">Крок 2</span>
+          </div>
+          <div class="stack" style="--stack-gap: 0.6rem" role="radiogroup" aria-labelledby="delivery-title">
+            <label class="radio-card">
+              <input type="radio" name="deliveryMethod" value="nova-poshta" checked required />
+              <span>
+                <strong>Нова пошта</strong>
+                <span>Відділення або поштомат по всій Україні · 1–2 робочі дні</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="deliveryMethod" value="courier" />
+              <span>
+                <strong>Кур'єр по Києву</strong>
+                <span>Доставка до дверей сьогодні–завтра · 250–400 ₴</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="deliveryMethod" value="pickup" />
+              <span>
+                <strong>Самовивіз зі шоуруму</strong>
+                <span>м. Київ, вул. Хрещатик, 22 · щодня 09:00–20:00 · безкоштовно</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel panel--padded" aria-labelledby="payment-title">
+          <div class="panel-title">
+            <h2 id="payment-title" style="font-size: 1.3rem">Оплата</h2>
+            <span class="badge badge--neutral">Крок 3</span>
+          </div>
+          <div class="stack" style="--stack-gap: 0.6rem" role="radiogroup" aria-labelledby="payment-title">
+            <label class="radio-card">
+              <input type="radio" name="paymentMethod" value="card" checked required />
+              <span>
+                <strong>Оплата карткою онлайн</strong>
+                <span>Менеджер надішле посилання на оплату після підтвердження</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="paymentMethod" value="apple-pay" />
+              <span>
+                <strong>Apple Pay / Google Pay</strong>
+                <span>Швидка оплата з телефона або ноутбука</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="paymentMethod" value="installment" />
+              <span>
+                <strong>Оплата частинами</strong>
+                <span>Розстрочка на 4–12 платежів без переплат</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="paymentMethod" value="cash_on_delivery" />
+              <span>
+                <strong>Післяплата при отриманні</strong>
+                <span>Оплата готівкою або карткою у відділенні Нової пошти</span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel panel--padded" aria-labelledby="comment-title">
+          <div class="panel-title">
+            <h2 id="comment-title" style="font-size: 1.3rem">Коментар</h2>
+          </div>
+          <div class="field">
+            <label for="checkout-comment">Побажання до замовлення <span class="muted">(необов'язково)</span></label>
+            <textarea class="textarea" id="checkout-comment" name="comment" rows="3" placeholder="Наприклад: зателефонуйте за 30 хвилин до доставки"></textarea>
+          </div>
+        </section>
+
+        <p class="alert alert--error" id="checkout-error" role="alert" hidden></p>
+
+        <button class="btn btn--primary btn--lg btn--block" id="checkout-submit" type="submit">
+          <Icon name="check" size={20} />
+          <span data-submit-label>Підтвердити замовлення</span>
+        </button>
+      </form>
+
+      <aside class="panel panel--padded summary-card" aria-labelledby="checkout-summary-title">
+        <h2 id="checkout-summary-title" style="font-size: 1.35rem">Ваше замовлення</h2>
+        <div class="stack" id="checkout-summary-items" style="--stack-gap: 0.7rem"></div>
+        <div class="summary-row summary-row--muted">
+          <span>Товари (<span id="checkout-summary-count">0</span>)</span>
+          <span id="checkout-summary-subtotal">0 ₴</span>
+        </div>
+        <div class="summary-row summary-row--muted" id="checkout-summary-discount-row" hidden>
+          <span>Знижка за промокодом</span>
+          <span id="checkout-summary-discount">0 ₴</span>
+        </div>
+        <p class="promo-status" id="checkout-promo-note" hidden></p>
+        <div class="summary-row summary-row--total">
+          <span>До сплати</span>
+          <span id="checkout-summary-total">0 ₴</span>
+        </div>
+        <p class="muted" style="font-size: 0.8rem">Вартість доставки за тарифами перевізника оплачується окремо при отриманні.</p>
+        <a class="btn btn--outline btn--block" href="/cart">
+          <Icon name="arrow-right" size={17} style="transform: rotate(180deg)" />
+          Змінити кошик
+        </a>
+        <div class="source-note">
+          <Icon name="shield" size={18} />
+          <span>Замовлення створюється зі статусом «Нове». Менеджер бачить його в панелі одразу й може змінити статус — ви побачите оновлення в кабінеті без перезавантаження.</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    import "../lib/client/checkout-page";
+  </script>
+</BaseLayout>

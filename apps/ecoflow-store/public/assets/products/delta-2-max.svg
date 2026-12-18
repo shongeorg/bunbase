@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="EcoFlow DELTA 2 Max">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a17"/><stop offset="1" stop-color="#1b2b24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#b8ff5c" stop-opacity="0.95"/><stop offset="1" stop-color="#b8ff5c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4650"/><stop offset="0.5" stop-color="#1c242b"/><stop offset="1" stop-color="#0e1318"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b3d6b"/><stop offset="0.5" stop-color="#0d2444"/><stop offset="1" stop-color="#07162b"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#5fe08a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg)"/>
+  <circle cx="400" cy="360" r="330" fill="url(#glow)"/>
+  
+  <ellipse cx="400" cy="592" rx="239.20000000000002" ry="26" fill="#000" opacity="0.32"/>
+  <rect x="220" y="176" width="360" height="54" rx="27" fill="none" stroke="url(#metal)" stroke-width="16"/>
+  <rect x="170" y="210" width="460" height="340" rx="36" fill="url(#metal)" stroke="#4a5864" stroke-width="4"/>
+  <rect x="192" y="232" width="416" height="296" rx="24" fill="#10171d" opacity="0.75"/>
+  <rect x="262" y="264.4" width="193.2" height="68" rx="14" fill="#07100c" stroke="#34434f" stroke-width="2"/>
+  <rect x="275.8" y="278" width="92" height="10" rx="5" fill="url(#lime)"/>
+  <rect x="275.8" y="300" width="55.199999999999996" height="8" rx="4" fill="#3c7c5c"/>
+  <circle cx="510.4" cy="298.4" r="20" fill="none" stroke="#485865" stroke-width="5"/>
+  <circle cx="510.4" cy="298.4" r="10" fill="url(#lime)"/>
+  <rect x="204" y="373.2" width="392" height="51" rx="14" fill="#0a1116" stroke="#2e3a44" stroke-width="2"/>
+  <text x="400" y="405.5" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18.7" font-weight="700" fill="#e9f4ee" letter-spacing="1">DELTA 2 MAX</text>
+  <rect x="225.60000000000002" y="448" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="233.60000000000002" y="457" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="329.8666666666667" y="448" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="337.8666666666667" y="457" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="434.1333333333333" y="448" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="442.1333333333333" y="457" width="20" height="8" rx="4" fill="#2b3944"/>
+<rect x="538.4000000000001" y="448" width="36" height="26" rx="8" fill="#0a0e12" stroke="#4d5b66" stroke-width="2"/><rect x="546.4000000000001" y="457" width="20" height="8" rx="4" fill="#2b3944"/>
+  <rect x="170" y="538" width="460" height="12" rx="6" fill="url(#lime)" opacity="0.85"/>
+  
+</svg>

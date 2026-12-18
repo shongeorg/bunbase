@@ -1,0 +1,105 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<BaseLayout
+  title="Кошик"
+  description="Перевірте обрані товари EcoFlow, застосуйте промокод і переходьте до оформлення замовлення."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <a href="/catalog">Каталог</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Кошик</span>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Кошик</span>
+        <h1>Ваш кошик</h1>
+        <p>Перевірте кількість товарів, застосуйте промокод і оформіть замовлення.</p>
+      </div>
+      <a class="section-link" href="/catalog">
+        <Icon name="arrow-right" size={17} style="transform: rotate(180deg)" />
+        Продовжити покупки
+      </a>
+    </div>
+
+    <div class="cart-layout" id="cart-layout">
+      <section aria-labelledby="cart-items-title">
+        <h2 id="cart-items-title" class="visually-hidden">Товари в кошику</h2>
+
+        <div class="loading-block" id="cart-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Завантажуємо кошик…</p>
+        </div>
+
+        <div class="empty-state" id="cart-empty" hidden>
+          <span class="empty-state__icon"><Icon name="cart" size={28} /></span>
+          <h2>Кошик порожній</h2>
+          <p>Додайте електростанцію, сонячну панель або аксесуар — і повертайтеся сюди для оформлення.</p>
+          <a class="btn btn--primary btn--lg" href="/catalog">
+            <Icon name="cart" size={19} />
+            Перейти до каталогу
+          </a>
+        </div>
+
+        <div class="cart-items" id="cart-items" hidden></div>
+      </section>
+
+      <aside class="panel panel--padded summary-card" id="cart-summary" aria-labelledby="cart-summary-title" hidden>
+        <h2 id="cart-summary-title" style="font-size: 1.35rem">Разом</h2>
+        <div class="summary-row summary-row--muted">
+          <span>Товари (<span id="cart-summary-count">0</span>)</span>
+          <span id="cart-subtotal">0 ₴</span>
+        </div>
+        <div class="summary-row summary-row--muted" id="cart-discount-row" hidden>
+          <span>Знижка <span id="cart-promo-label"></span></span>
+          <span id="cart-discount">0 ₴</span>
+        </div>
+
+        <div class="field">
+          <label for="promo-code">Промокод</label>
+          <form id="promo-form" class="promo-form" novalidate>
+            <input
+              class="input"
+              id="promo-code"
+              name="promo"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              placeholder="ECOFLOW10"
+              aria-describedby="promo-status"
+            />
+            <button class="btn btn--dark" type="submit">Застосувати</button>
+          </form>
+          <p class="promo-status" id="promo-status" aria-live="polite"></p>
+          <button class="link-btn" type="button" data-promo-remove hidden>Прибрати промокод</button>
+          <span class="hint">Демо-промокоди: ECOFLOW10 (від 50 000 ₴), SOLAR2026 (від 100 000 ₴).</span>
+        </div>
+
+        <div class="summary-row summary-row--total">
+          <span>До сплати</span>
+          <span id="cart-total">0 ₴</span>
+        </div>
+
+        <a class="btn btn--primary btn--lg btn--block" id="cart-checkout-btn" href="/checkout">
+          Оформити замовлення
+          <Icon name="arrow-right" size={18} />
+        </a>
+        <a class="btn btn--outline btn--block" href="/catalog">Продовжити покупки</a>
+        <p class="muted" style="font-size: 0.8rem">
+          Доставку та оплату оберете на наступному кроці. Статус замовлення потім оновлюватиметься
+          в особистому кабінеті наживо.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    import "../lib/client/cart-page";
+  </script>
+</BaseLayout>

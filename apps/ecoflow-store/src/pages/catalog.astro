@@ -1,0 +1,102 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { getCategories, getProducts } from "../lib/server/bunbase";
+
+const [products, categories] = await Promise.all([getProducts(), getCategories()]);
+const totalStock = products.reduce((sum, product) => sum + (Number(product.stock) || 0), 0);
+---
+
+<BaseLayout
+  title="Каталог електростанцій та сонячних панелей"
+  description="Каталог EcoFlow Store: портативні електростанції DELTA і RIVER, сонячні панелі, додаткові батареї, Smart Home Panel та аксесуари з доставкою по Україні."
+>
+  <div class="container page-shell">
+    <nav class="breadcrumbs" aria-label="Хлібні крихти">
+      <a href="/">Головна</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Каталог</span>
+    </nav>
+
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Каталог EcoFlow</span>
+        <h1>Енергія для дому, роботи та подорожей</h1>
+        <p>
+          {products.length} товарів у наявності на складі ({totalStock} одиниць). Фільтруйте за
+          категорією, шукайте за назвою чи артикулом і сортуйте за ціною або рейтингом.
+        </p>
+      </div>
+      <a class="btn btn--outline" href="/chat">
+        <Icon name="chat" size={18} />
+        Потрібна допомога з вибором?
+      </a>
+    </div>
+
+    <div class="catalog-toolbar">
+      <div class="search-field">
+        <label class="visually-hidden" for="catalog-search">Пошук товарів у каталозі</label>
+        <Icon name="search" size={20} />
+        <input
+          id="catalog-search"
+          type="search"
+          placeholder="Пошук за назвою або артикулом…"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+      </div>
+      <label class="sort-field" for="catalog-sort">
+        Сортувати:
+        <select id="catalog-sort" name="sort">
+          <option value="popular">Популярні</option>
+          <option value="price-asc">Ціна: від дешевших</option>
+          <option value="price-desc">Ціна: від дорожчих</option>
+          <option value="rating">За рейтингом</option>
+          <option value="new">Новинки</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="catalog-filters" role="group" aria-label="Фільтр за категоріями">
+      <button class="chip" type="button" data-catalog-filter="all" aria-pressed="true">
+        Усі товари <span class="muted">({products.length})</span>
+      </button>
+      {
+        categories.map((category) => {
+          const count = products.filter((product) => product.categoryId === category.id).length;
+          return (
+            <button
+              class="chip"
+              type="button"
+              data-catalog-filter={category.id}
+              aria-pressed="false"
+            >
+              {category.name} <span class="muted">({count})</span>
+            </button>
+          );
+        })
+      }
+    </div>
+
+    <div class="catalog-meta">
+      <span id="catalog-count" aria-live="polite">Знайдено товарів: {products.length}</span>
+      <span>Ціни вказані в гривнях · наявність оновлюється в реальному часі</span>
+    </div>
+
+    <div class="product-grid" id="catalog-grid">
+      {products.map((product) => <ProductCard product={product} />)}
+    </div>
+
+    <div class="empty-state" id="catalog-empty" hidden>
+      <span class="empty-state__icon"><Icon name="search" size={28} /></span>
+      <h2>Нічого не знайдено</h2>
+      <p>Спробуйте змінити пошуковий запит або скинути фільтри, щоб побачити всі товари каталогу.</p>
+      <button class="btn btn--primary" type="button" data-catalog-reset>Скинути фільтри</button>
+    </div>
+  </div>
+
+  <script>
+    import "../lib/client/catalog";
+  </script>
+</BaseLayout>
